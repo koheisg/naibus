@@ -1,7 +1,10 @@
-<div class="mx-auto md:w-2/3 w-full">
-  <h1 class="font-bold text-4xl">New chat thread</h1>
+<div class="mx-auto w-full max-w-2xl">
+  <div class="mb-6">
+    <%= link_to 'Back to chat threads', admin_chat_threads_path, class: "text-sm font-medium text-gray-500 hover:text-gray-900" %>
+    <h1 class="mt-2 text-3xl font-bold text-gray-900">New chat thread</h1>
+  </div>
 
-  <%= render "form", chat_thread: @chat_thread %>
-
-  <%= link_to 'Back to chat threads', admin_chat_threads_path, class: "ml-2 rounded-lg py-3 px-5 bg-gray-100 inline-block font-medium" %>
+  <div class="card">
+    <%= render "form", chat_thread: @chat_thread %>
+  </div>
 </div>

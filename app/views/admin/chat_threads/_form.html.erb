@@ -1,9 +1,9 @@
 <%= form_with(model: [:admin, chat_thread], class: "contents") do |form| %>
   <% if chat_thread.errors.any? %>
-    <div id="error_explanation" class="bg-red-50 text-red-500 px-3 py-2 font-medium rounded-lg mt-3">
-      <h2><%= pluralize(chat_thread.errors.count, "error") %> prohibited this chat_thread from being saved:</h2>
+    <div id="error_explanation" class="mb-6 rounded-lg bg-red-50 px-4 py-3 text-red-700">
+      <h2 class="font-medium"><%= pluralize(chat_thread.errors.count, "error") %> prohibited this chat_thread from being saved:</h2>
 
-      <ul>
+      <ul class="mt-2 list-disc pl-5 text-sm">
         <% chat_thread.errors.each do |error| %>
           <li><%= error.full_message %></li>
         <% end %>
@@ -11,37 +11,39 @@
     </div>
   <% end %>
 
-  <div class="my-5">
-    <%= form.label :message_code %>
-    <%= form.text_field :message_code, class: "block shadow rounded-md border border-gray-200 outline-none px-3 py-2 mt-2 w-full" %>
+  <div class="space-y-5">
+    <div>
+      <%= form.label :message_code, class: "form-label" %>
+      <%= form.text_field :message_code, class: "form-input" %>
+    </div>
+
+    <div>
+      <%= form.label :ts_code, class: "form-label" %>
+      <%= form.text_field :ts_code, class: "form-input" %>
+    </div>
+
+    <div>
+      <%= form.label :message, class: "form-label" %>
+      <%= form.text_area :message, rows: 4, class: "form-input" %>
+    </div>
+
+    <div>
+      <%= form.label :role, class: "form-label" %>
+      <%= form.select :role, ChatThread.roles.keys.map { |role| [role.humanize, role] }, {}, class: "form-input" %>
+    </div>
+
+    <div>
+      <%= form.label :team_code, class: "form-label" %>
+      <%= form.text_field :team_code, class: "form-input" %>
+    </div>
+
+    <div>
+      <%= form.label :channel_code, class: "form-label" %>
+      <%= form.text_field :channel_code, class: "form-input" %>
+    </div>
   </div>
 
-  <div class="my-5">
-    <%= form.label :ts_code %>
-    <%= form.text_field :ts_code, class: "block shadow rounded-md border border-gray-200 outline-none px-3 py-2 mt-2 w-full" %>
-  </div>
-
-  <div class="my-5">
-    <%= form.label :message %>
-    <%= form.text_area :message, rows: 4, class: "block shadow rounded-md border border-gray-200 outline-none px-3 py-2 mt-2 w-full" %>
-  </div>
-
-  <div class="my-5">
-    <%= form.label :role %>
-    <%= form.number_field :role, class: "block shadow rounded-md border border-gray-200 outline-none px-3 py-2 mt-2 w-full" %>
-  </div>
-
-  <div class="my-5">
-    <%= form.label :team_code %>
-    <%= form.text_field :team_code, class: "block shadow rounded-md border border-gray-200 outline-none px-3 py-2 mt-2 w-full" %>
-  </div>
-
-  <div class="my-5">
-    <%= form.label :channel_code %>
-    <%= form.text_field :channel_code, class: "block shadow rounded-md border border-gray-200 outline-none px-3 py-2 mt-2 w-full" %>
-  </div>
-
-  <div class="inline">
-    <%= form.submit class: "rounded-lg py-3 px-5 bg-blue-600 text-white inline-block font-medium cursor-pointer" %>
+  <div class="mt-6">
+    <%= form.submit class: "btn-primary cursor-pointer" %>
   </div>
 <% end %>

@@ -1,15 +1,13 @@
-<div class="flex w-full mx-auto md:w-2/3">
-  <div class="mx-auto">
-    <% if notice.present? %>
-      <p class="inline-block px-3 py-2 mb-5 font-medium text-green-500 rounded-lg bg-green-50" id="notice"><%= notice %></p>
-    <% end %>
+<div class="mx-auto w-full max-w-2xl">
+  <div class="mb-6">
+    <%= link_to 'Back to chat threads', admin_chat_threads_path, class: "text-sm font-medium text-gray-500 hover:text-gray-900", data: { turbo: false } %>
+    <h1 class="mt-2 text-3xl font-bold text-gray-900">Chat thread</h1>
+  </div>
 
-    <%= render @chat_thread %>
+  <%= render @chat_thread %>
 
-    <%= link_to 'Edit this chat_thread', edit_admin_chat_thread_path(@chat_thread), class: "mt-2 rounded-lg py-3 px-5 bg-gray-100 inline-block font-medium", data: { turbo: false } %>
-    <div class="inline-block ml-2">
-      <%= button_to 'Destroy this chat_thread', admin_chat_thread_path(@chat_thread), method: :delete, class: "mt-2 rounded-lg py-3 px-5 bg-gray-100 font-medium", data: { turbo: false } %>
-    </div>
-    <%= link_to 'Back to chat_threads', admin_chat_threads_path, class: "ml-2 rounded-lg py-3 px-5 bg-gray-100 inline-block font-medium", data: { turbo: false } %>
+  <div class="mt-6 flex flex-wrap gap-2">
+    <%= link_to 'Edit', edit_admin_chat_thread_path(@chat_thread), class: "btn-secondary", data: { turbo: false } %>
+    <%= button_to 'Destroy', admin_chat_thread_path(@chat_thread), method: :delete, class: "btn-danger", data: { turbo: false, turbo_confirm: 'Are you sure?' } %>
   </div>
 </div>

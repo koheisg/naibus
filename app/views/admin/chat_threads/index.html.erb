@@ -1,24 +1,31 @@
 <div class="w-full">
-  <% if notice.present? %>
-    <p class="inline-block px-3 py-2 mb-5 font-medium text-green-500 rounded-lg bg-green-50" id="notice"><%= notice %></p>
-  <% end %>
-
-  <div class="flex items-center justify-between">
-    <h1 class="text-4xl font-bold">Chat threads</h1>
-    <%= link_to 'New chat thread', new_admin_chat_thread_path, class: "rounded-lg py-3 px-5 bg-blue-600 text-white block font-medium" %>
+  <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-3xl font-bold text-gray-900">Chat threads</h1>
+      <p class="mt-1 text-sm text-gray-500">Slack から取り込んだ会話スレッドの一覧です。</p>
+    </div>
+    <%= link_to 'New chat thread', new_admin_chat_thread_path, class: "btn-primary w-full sm:w-auto" %>
   </div>
 
   <div id="chat_threads" class="min-w-full">
-    <%= turbo_frame_tag "items" do %>
-      <%= render @page.records %>
+    <%= turbo_frame_tag "items", class: "block space-y-4" do %>
+      <% if @page.records.any? %>
+        <%= render @page.records %>
+      <% else %>
+        <div class="card text-center text-gray-500">
+          <p class="font-medium">No chat threads yet</p>
+          <p class="mt-1 text-sm">「New chat thread」から最初のスレッドを作成してください。</p>
+        </div>
+      <% end %>
     <% end %>
   </div>
+
   <div class="flex justify-center py-10">
     <%= turbo_frame_tag "paginate_link" do %>
       <% if @page.last? %>
-        No more pages!
+        <span class="text-sm text-gray-400">No more pages!</span>
       <% else %>
-        <%= link_to "Load more", admin_chat_threads_path(page: @page.next_param), class: "inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500", data: {'turbo-stream': true} %>
+        <%= link_to "Load more", admin_chat_threads_path(page: @page.next_param), class: "btn-secondary rounded-full", data: {'turbo-stream': true} %>
       <% end %>
     <% end %>
   </div>

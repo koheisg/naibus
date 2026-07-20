@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html class="h-full">
   <head>
-    <title>Naibus</title>
+    <title>Naibus Admin</title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
@@ -10,8 +10,26 @@
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
-  <body>
-    <main class="container flex px-5 mx-auto mt-28">
+  <body class="min-h-full bg-gray-50 text-gray-900">
+    <header class="border-b border-gray-200 bg-white">
+      <div class="mx-auto flex max-w-5xl flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <%= link_to admin_chat_threads_path, class: "flex items-center gap-2 text-lg font-bold text-gray-900" do %>
+          <%= image_tag 'logo.png', size: '32x32', class: 'rounded-full' %>
+          <span>Naibus Admin</span>
+        <% end %>
+        <nav class="flex flex-wrap items-center justify-center gap-4 text-sm font-medium text-gray-600">
+          <%= link_to 'Chat threads', admin_chat_threads_path, class: "hover:text-gray-900" %>
+          <%= link_to 'Sidekiq', '/admin/sidekiq', class: "hover:text-gray-900" %>
+        </nav>
+      </div>
+    </header>
+    <main class="mx-auto max-w-5xl px-5 py-10">
+      <% if notice.present? %>
+        <p class="flash-notice" id="notice"><%= notice %></p>
+      <% end %>
+      <% if alert.present? %>
+        <p class="flash-alert" id="alert"><%= alert %></p>
+      <% end %>
       <%= yield %>
     </main>
   </body>

@@ -4,8 +4,8 @@
 
 <%= turbo_stream.replace(:paginate_link) do %>
   <% if @page.last? %>
-    No more pages!
+    <span class="text-sm text-gray-400">No more pages!</span>
   <% else %>
-    <%= link_to "Load more", admin_chat_threads_path(page: @page.next_param), data: {'turbo-stream': true}, class: "inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" %>
+    <%= link_to "Load more", admin_chat_threads_path(page: @page.next_param), data: {'turbo-stream': true}, class: "btn-secondary rounded-full" %>
   <% end %>
 <% end %>
