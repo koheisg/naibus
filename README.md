@@ -22,3 +22,40 @@ Things you may want to cover:
 * Deployment instructions
 
 * ...
+
+## Sentry
+
+Sentry captures unhandled Rails errors and failed Sidekiq jobs in production.
+
+1. Create a Ruby on Rails project in Sentry.
+2. Set `SENTRY_DSN` to the project's DSN. On Render, add it to every web and
+   worker service that runs this application.
+3. Deploy the application.
+
+Render services can be configured through the Render API:
+
+```sh
+export RENDER_API_KEY='rnd_...'
+bin/setup-render-sentry \
+  --service-id srv-abc123 \
+  --service-id srv-def456
+```
+
+Create the API key in Render's account settings. Find each service ID in its
+Render dashboard URL. The command prompts for the Sentry DSN without echoing
+it. Run `bin/setup-render-sentry --help` for non-interactive and dry-run usage.
+
+Optional environment variables:
+
+- `SENTRY_ENVIRONMENT`: defaults to `RAILS_ENV`.
+- `SENTRY_ENABLED_ENVIRONMENTS`: comma-separated environments that may send
+  events; defaults to `production`.
+- `SENTRY_TRACES_SAMPLE_RATE`: transaction sample rate from `0.0` to `1.0`;
+  defaults to `0.1`.
+
+To verify a deployment from a Rails console:
+
+```ruby
+Sentry.capture_message('Sentry test event')
+Sentry.flush
+```

@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+Configure Sentry environment variables on one or more Render services.
+
+Usage:
+  RENDER_API_KEY=... bin/setup-render-sentry --service-id srv-... [--service-id srv-...]
+
+Options:
+  --service-id ID       Render service ID. Repeat for the web and worker services.
+  --environment NAME    Sentry environment (default: production).
+  --sample-rate RATE    Traces sample rate from 0.0 to 1.0 (default: 0.1).
+  --dry-run             Validate input without calling the Render API.
+  -h, --help            Show this help.
+
+Environment variables:
+  RENDER_API_KEY        Required Render API key.
+  RENDER_SERVICE_IDS    Optional comma-separated service IDs.
+  SENTRY_DSN            Optional. If omitted in a terminal, it is prompted securely.
+
+Example:
+  export RENDER_API_KEY='rnd_...'
+  bin/setup-render-sentry \
+    --service-id srv-abc123 \
+    --service-id srv-def456
+USAGE
+}
+
+service_ids=()
+environment='production'
+sample_rate='0.1'
+dry_run=false
+
+if [[ -n "${RENDER_SERVICE_IDS:-}" ]]; then
+  IFS=',' read -r -a service_ids <<< "$RENDER_SERVICE_IDS"
+fi
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --service-id)
+      [[ $# -ge 2 ]] || { echo 'Missing value for --service-id' >&2; exit 1; }
+      service_ids+=("$2")
+      shift 2
+      ;;
+    --environment)
+      [[ $# -ge 2 ]] || { echo 'Missing value for --environment' >&2; exit 1; }
+      environment="$2"
+      shift 2
+      ;;
+    --sample-rate)
+      [[ $# -ge 2 ]] || { echo 'Missing value for --sample-rate' >&2; exit 1; }
+      sample_rate="$2"
+      shift 2
+      ;;
+    --dry-run)
+      dry_run=true
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+[[ ${#service_ids[@]} -gt 0 ]] || {
+  echo 'Specify at least one --service-id or set RENDER_SERVICE_IDS.' >&2
+  exit 1
+}
+
+for service_id in "${service_ids[@]}"; do
+  [[ "$service_id" =~ ^srv-[A-Za-z0-9]+$ ]] || {
+    echo "Invalid Render service ID: $service_id" >&2
+    exit 1
+  }
+done
+
+ruby -e '
+  rate = Float(ARGV.fetch(0))
+  abort "SENTRY_TRACES_SAMPLE_RATE must be between 0.0 and 1.0" unless rate.between?(0.0, 1.0)
+' "$sample_rate"
+
+if [[ -z "${SENTRY_DSN:-}" ]]; then
+  if [[ -t 0 ]]; then
+    read -r -s -p 'Sentry DSN: ' SENTRY_DSN
+    echo
+  else
+    echo 'Set SENTRY_DSN when running non-interactively.' >&2
+    exit 1
+  fi
+fi
+
+[[ "$SENTRY_DSN" =~ ^https?:// ]] || {
+  echo 'SENTRY_DSN must be an HTTP(S) DSN.' >&2
+  exit 1
+}
+
+if $dry_run; then
+  printf 'Would update %d Render service(s):\n' "${#service_ids[@]}"
+  printf '  %s\n' "${service_ids[@]}"
+  printf 'Environment: %s\nTrace sample rate: %s\n' "$environment" "$sample_rate"
+  exit 0
+fi
+
+[[ -n "${RENDER_API_KEY:-}" ]] || {
+  echo 'Set RENDER_API_KEY to a Render API key.' >&2
+  exit 1
+}
+
+headers_file="$(mktemp)"
+chmod 600 "$headers_file"
+trap 'rm -f "$headers_file"' EXIT
+printf 'Authorization: Bearer %s\nContent-Type: application/json\n' \
+  "$RENDER_API_KEY" > "$headers_file"
+
+put_env_var() {
+  local service_id="$1"
+  local key="$2"
+  local value="$3"
+  local payload
+  local status
+
+  payload="$(ruby -rjson -e 'print JSON.generate(value: ARGV.fetch(0))' "$value")"
+  status="$(
+    printf '%s' "$payload" |
+      curl --silent --show-error \
+        --request PUT \
+        --url "https://api.render.com/v1/services/${service_id}/env-vars/${key}" \
+        --header "@${headers_file}" \
+        --data-binary @- \
+        --output /dev/null \
+        --write-out '%{http_code}'
+  )"
+
+  if [[ "$status" != '200' ]]; then
+    echo "Failed to set ${key} on ${service_id} (HTTP ${status})." >&2
+    return 1
+  fi
+
+  echo "Set ${key} on ${service_id}."
+}
+
+for service_id in "${service_ids[@]}"; do
+  put_env_var "$service_id" 'SENTRY_DSN' "$SENTRY_DSN"
+  put_env_var "$service_id" 'SENTRY_ENVIRONMENT' "$environment"
+  put_env_var "$service_id" 'SENTRY_ENABLED_ENVIRONMENTS' "$environment"
+  put_env_var "$service_id" 'SENTRY_TRACES_SAMPLE_RATE' "$sample_rate"
+done
+
+echo 'Render Sentry configuration complete.'
