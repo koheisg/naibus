@@ -1,0 +1,42 @@
+<div class="w-full">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900">Edit workspace</h1>
+    <p class="mt-1 text-sm text-gray-500"><%= @workspace.workspace_code %></p>
+  </div>
+
+  <div class="card">
+    <%= form_with(model: [:admin, @workspace]) do |form| %>
+      <% if @workspace.errors.any? %>
+        <div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+          <ul class="list-inside list-disc">
+            <% @workspace.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="mb-6">
+        <%= form.label :open_ai_access_token, 'OpenAI API key', class: "mb-1 block text-sm font-medium text-gray-700" %>
+        <%= form.password_field :open_ai_access_token, value: nil, autocomplete: 'new-password', class: "w-full rounded-md border border-gray-300 px-3 py-2" %>
+        <p class="mt-1 text-sm text-gray-500">
+          <% if @workspace.open_ai_access_token.present? %>
+            現在のキー: 設定済み（****<%= @workspace.open_ai_access_token[-4..] %>）。変更する場合のみ入力してください。空欄のまま保存すると現在のキーが保持されます。
+          <% else %>
+            現在のキー: 未設定。新しいキーを入力してください。
+          <% end %>
+        </p>
+      </div>
+
+      <div class="mb-6">
+        <%= form.label :open_ai_model, class: "mb-1 block text-sm font-medium text-gray-700" %>
+        <%= form.select :open_ai_model, Workspace.open_ai_models.keys, {}, class: "w-full rounded-md border border-gray-300 px-3 py-2" %>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <%= form.submit 'Save', class: 'btn-primary' %>
+        <%= link_to 'Back', admin_workspaces_path, class: "btn-secondary" %>
+      </div>
+    <% end %>
+  </div>
+</div>

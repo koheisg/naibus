@@ -9,6 +9,7 @@ end
 Rails.application.routes.draw do
   namespace :admin do
     mount Sidekiq::Web => '/sidekiq'
+    resources :workspaces, only: %i[index edit update]
     resources :chat_threads do
       resources :mention_jobs, module: :chat_threads, only: [:create]
       resources :response_jobs, module: :chat_threads, only: [:create]
