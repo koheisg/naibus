@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class SlackAppMentionJob < ApplicationJob
+  MISSING_KEY_NOTICE = 'OpenAI の API キーが設定されていないため、回答できません。naibus の管理者に連絡してください。'
+  INVALID_KEY_NOTICE = 'OpenAI の API キーが無効なため、回答できません。naibus の管理者に連絡してください。'
+
   def perform(workspace, thread)
     system_message = workspace.system_message || default_system_message
     messages = [{ role: :system,
@@ -12,7 +15,7 @@ class SlackAppMentionJob < ApplicationJob
 
     messages += thread_messages
 
-    assistant_message = generate_assistant_message(workspace, messages)
+    assistant_message = generate_assistant_message(workspace, thread, messages)
 
     return unless assistant_message
 
@@ -28,12 +31,13 @@ class SlackAppMentionJob < ApplicationJob
 
   private
 
-  def generate_assistant_message(workspace, messages)
+  def generate_assistant_message(workspace, thread, messages)
     access_token = workspace.open_ai_access_token
 
     if access_token.blank?
       Rails.logger.error("[#{self.class.name}] workspace=#{workspace.workspace_code}: " \
                          'OpenAI access token is not set; skipping response generation')
+      SlackNoticeJob.perform_later(workspace, thread, MISSING_KEY_NOTICE)
       return
     end
 
@@ -41,9 +45,10 @@ class SlackAppMentionJob < ApplicationJob
     OpenAiService.call(messages:, access_token:, model:)
   rescue Faraday::UnauthorizedError => e
     # A 401 means the workspace's OpenAI API key is invalid. Retrying will not
-    # fix it, so log which workspace is affected and finish without a response.
+    # fix it, so log which workspace is affected and tell the user in the thread.
     Rails.logger.error("[#{self.class.name}] workspace=#{workspace.workspace_code}: " \
                        "OpenAI authentication failed (#{e.class}); skipping response generation")
+    SlackNoticeJob.perform_later(workspace, thread, INVALID_KEY_NOTICE)
     nil
   end
 

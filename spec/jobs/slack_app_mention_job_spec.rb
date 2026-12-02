@@ -31,6 +31,8 @@ RSpec.describe SlackAppMentionJob do
         expect { subject }.not_to raise_error
         expect(ChatThread.assistant.count).to eq(0)
         expect(SlackResponseJob).not_to have_been_enqueued
+        expect(SlackNoticeJob).to have_been_enqueued
+          .with(workspace, chat_thread, described_class::INVALID_KEY_NOTICE).once
       end
     end
 
@@ -41,6 +43,8 @@ RSpec.describe SlackAppMentionJob do
         expect(OpenAiService).not_to receive(:call)
         expect { subject }.not_to change(ChatThread.assistant, :count)
         expect(SlackResponseJob).not_to have_been_enqueued
+        expect(SlackNoticeJob).to have_been_enqueued
+          .with(workspace, chat_thread, described_class::MISSING_KEY_NOTICE).once
       end
     end
   end
