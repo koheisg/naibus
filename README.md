@@ -30,6 +30,10 @@ Set `SLACK_SIGNING_SECRET` on the web service to the app's Signing Secret
 `/slack/endpoint` without a valid Slack signature get a 401. If the variable is
 missing, every request to that endpoint fails with a 500.
 
+Set `SLACK_REDIRECT_URI` on the web service to
+`https://<host>/slack/auth/callback`. The same URL must be registered in the
+Slack app settings under OAuth & Permissions > Redirect URLs.
+
 ## Sentry
 
 Sentry captures unhandled Rails errors and failed Sidekiq jobs in production.
