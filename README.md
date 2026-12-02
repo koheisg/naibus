@@ -23,6 +23,13 @@ Things you may want to cover:
 
 * ...
 
+## Slack
+
+Set `SLACK_SIGNING_SECRET` on the web service to the app's Signing Secret
+(Slack app settings > Basic Information > App Credentials). Requests to
+`/slack/endpoint` without a valid Slack signature get a 401. If the variable is
+missing, every request to that endpoint fails with a 500.
+
 ## Sentry
 
 Sentry captures unhandled Rails errors and failed Sidekiq jobs in production.

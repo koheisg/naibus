@@ -4,7 +4,69 @@ require 'rails_helper'
 
 RSpec.describe 'Slack' do
   describe 'POST /slack/endpoint' do
-    subject(:post_request) { post '/slack/endpoint', params: params }
+    subject(:post_request) { post '/slack/endpoint', params: body, headers: headers }
+
+    let(:signing_secret) { 'signing_secret' }
+    let(:signing_key) { signing_secret }
+    let(:timestamp) { Time.now.to_i }
+    let(:body) { params.to_json }
+    let(:signature) { "v0=#{OpenSSL::HMAC.hexdigest('SHA256', signing_key, "v0:#{timestamp}:#{body}")}" }
+    let(:headers) do
+      { 'Content-Type' => 'application/json',
+        'X-Slack-Request-Timestamp' => timestamp.to_s,
+        'X-Slack-Signature' => signature }
+    end
+
+    before { allow(Slack::Events.config).to receive(:signing_secret).and_return(signing_secret) }
+
+    describe 'signature verification' do
+      let(:params) { { event: { type: 'app_mention', text: '@naibus foo bar' }, team_id: 'xxxxx' } }
+
+      before { create(:workspace, workspace_code: 'xxxxx') }
+
+      shared_examples 'a rejected request' do
+        it 'returns 401 without processing the event' do
+          expect { post_request }.not_to change(ChatThread, :count)
+          expect(response).to have_http_status(401)
+          expect(SlackAppMentionJob).not_to have_been_enqueued
+        end
+      end
+
+      context 'when signed with a different secret' do
+        let(:signing_key) { 'other_secret' }
+
+        it_behaves_like 'a rejected request'
+      end
+
+      context 'when the body was changed after signing' do
+        let(:signature) { "v0=#{OpenSSL::HMAC.hexdigest('SHA256', signing_key, "v0:#{timestamp}:{}")}" }
+
+        it_behaves_like 'a rejected request'
+      end
+
+      context 'when the timestamp is too old' do
+        let(:timestamp) { 10.minutes.ago.to_i }
+
+        it_behaves_like 'a rejected request'
+      end
+
+      context 'when the signature headers are missing' do
+        let(:headers) { { 'Content-Type' => 'application/json' } }
+
+        it_behaves_like 'a rejected request'
+      end
+
+      [nil, ''].each do |secret|
+        context "when the signing secret is #{secret.inspect}" do
+          let(:signing_secret) { secret }
+          let(:signing_key) { '' }
+
+          it 'raises instead of accepting the request' do
+            expect { post_request }.to raise_error(Slack::Events::Request::MissingSigningSecret)
+          end
+        end
+      end
+    end
 
     context 'when params["type"] == "url_verification"' do
       let(:params) { { type: 'url_verification', token: 'token', challenge: 'challenge' } }

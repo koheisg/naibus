@@ -2,6 +2,7 @@
 
 class SlackController < ApplicationController
   skip_before_action :verify_authenticity_token
+  before_action :verify_slack_signature, only: :endpoint
 
   def endpoint
     if params[:type] == 'url_verification'
@@ -62,5 +63,19 @@ class SlackController < ApplicationController
       flash[:error] = 'Slackアプリのインストールに失敗しました。'
       redirect_to root_path
     end
+  end
+
+  private
+
+  # Rejects requests that were not signed by Slack.
+  # https://api.slack.com/authentication/verifying-requests-from-slack
+  def verify_slack_signature
+    # An empty secret would accept signatures made with an empty key, so treat it as missing.
+    raise Slack::Events::Request::MissingSigningSecret if Slack::Events.config.signing_secret.blank?
+
+    Slack::Events::Request.new(request).verify!
+  rescue Slack::Events::Request::TimestampExpired, Slack::Events::Request::InvalidSignature => e
+    Rails.logger.warn("Rejected Slack request: #{e.class}")
+    head :unauthorized
   end
 end
