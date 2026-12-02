@@ -1,0 +1,31 @@
+<div class="mx-auto max-w-md">
+  <h1 class="text-xl font-bold text-gray-900">パスキーを登録</h1>
+
+  <% if AdminPasskey.none? %>
+    <p class="mt-2 text-sm text-gray-600">
+      これは最初のパスキー登録です。登録が完了した時点で Basic 認証は無効になり、
+      以後、管理画面へはパスキーでのみログインできます。
+    </p>
+  <% else %>
+    <p class="mt-2 text-sm text-gray-600">新しいパスキーを追加登録します。</p>
+  <% end %>
+
+  <div class="mt-6"
+       data-controller="webauthn"
+       data-webauthn-mode-value="create"
+       data-webauthn-options-url-value="<%= options_admin_passkeys_path %>"
+       data-webauthn-callback-url-value="<%= admin_passkeys_path %>">
+    <label class="block text-sm font-medium text-gray-700" for="passkey-nickname">名前（任意）</label>
+    <input id="passkey-nickname"
+           type="text"
+           data-webauthn-target="nickname"
+           placeholder="例: iPhone / YubiKey"
+           class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2">
+    <button type="button"
+            data-action="webauthn#start"
+            class="mt-4 inline-flex justify-center rounded-md bg-[#007a5a] px-4 py-2 font-semibold text-white transition duration-150 ease-in-out hover:bg-green-800">
+      パスキーを登録
+    </button>
+    <p data-webauthn-target="error" class="mt-3 text-sm text-red-600"></p>
+  </div>
+</div>

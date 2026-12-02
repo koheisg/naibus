@@ -2,13 +2,24 @@
 
 require 'sidekiq/web'
 
-Sidekiq::Web.use Rack::Auth::Basic do |username, password|
-  username == ENV['BASIC_AUTH_USER'] && password == ENV['BASIC_AUTH_PASSWORD']
-end
-
 Rails.application.routes.draw do
   namespace :admin do
-    mount Sidekiq::Web => '/sidekiq'
+    # Sidekiq Web is gated by the admin passkey session (see
+    # AdminAuthenticationConstraint); without a session the route does
+    # not match and returns 404.
+    constraints(AdminAuthenticationConstraint.new) do
+      mount Sidekiq::Web => '/sidekiq'
+    end
+
+    get 'login', to: 'sessions#new', as: :login
+    post 'session/options', to: 'sessions#options', as: :session_options
+    post 'session', to: 'sessions#create', as: :session
+    delete 'session', to: 'sessions#destroy'
+
+    resources :passkeys, only: %i[index new create destroy] do
+      post :options, on: :collection
+    end
+
     resources :workspaces, only: %i[index edit update]
     resources :chat_threads do
       resources :mention_jobs, module: :chat_threads, only: [:create]

@@ -1,0 +1,34 @@
+<div class="flex items-center justify-between">
+  <h1 class="text-xl font-bold text-gray-900">パスキー</h1>
+  <%= link_to 'パスキーを追加', new_admin_passkey_path,
+              class: "inline-flex justify-center rounded-md bg-[#007a5a] px-4 py-2 font-semibold text-white transition duration-150 ease-in-out hover:bg-green-800" %>
+</div>
+
+<% if @passkeys.empty? %>
+  <p class="mt-6 text-sm text-gray-600">登録されているパスキーはまだありません。</p>
+<% else %>
+  <table class="mt-6 w-full border-collapse text-left text-sm">
+    <thead>
+      <tr class="border-b border-gray-200 text-gray-500">
+        <th class="py-2 pr-4">名前</th>
+        <th class="py-2 pr-4">登録日時</th>
+        <th class="py-2 pr-4">最終使用</th>
+        <th class="py-2"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @passkeys.each do |passkey| %>
+        <tr class="border-b border-gray-100">
+          <td class="py-2 pr-4"><%= passkey.nickname.presence || '(名称未設定)' %></td>
+          <td class="py-2 pr-4"><%= l(passkey.created_at, format: :long) %></td>
+          <td class="py-2 pr-4"><%= passkey.last_used_at ? l(passkey.last_used_at, format: :long) : '未使用' %></td>
+          <td class="py-2 text-right">
+            <%= button_to '削除', admin_passkey_path(passkey), method: :delete,
+                          data: { turbo_confirm: 'このパスキーを削除しますか？' },
+                          class: "font-medium text-red-600 hover:text-red-800" %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>
