@@ -65,6 +65,21 @@ RSpec.describe 'Slack' do
         expect(response).to have_http_status(200)
         expect(response.body).to eq('')
       end
+
+      context 'when params has no "authorizations"' do
+        let(:params) do
+          { event: { type: 'reaction_added',
+                     reaction: 'naibus',
+                     item: { channel: 'channel_code', ts: 'ts_code' } },
+            team_id: 'xxxxx' }
+        end
+
+        it 'falls back to the top-level team_id' do
+          expect { post_request }.to have_enqueued_job(SlackRetriveConversationJob)
+            .with(Workspace.find_by!(workspace_code: 'xxxxx'), 'channel_code', 'ts_code')
+          expect(response).to have_http_status(200)
+        end
+      end
     end
   end
 

@@ -17,7 +17,8 @@ class SlackController < ApplicationController
       SlackAppMentionJob.perform_later(workspace, thread) if thread.save
       render json: '', status: 200
     elsif params.dig('event', 'type') == 'reaction_added' && params.dig('event', 'reaction') == 'naibus'
-      workspace = Workspace.find_by!(workspace_code: params['authorizations'][0]['team_id'])
+      team_id = params.dig('authorizations', 0, 'team_id') || params[:team_id]
+      workspace = Workspace.find_by!(workspace_code: team_id)
       SlackRetriveConversationJob.perform_later(workspace,
                                                 params['event']['item']['channel'],
                                                 params['event']['item']['ts'])
