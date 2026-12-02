@@ -11,14 +11,13 @@ class Workspace < ApplicationRecord
     name.presence || workspace_code
   end
 
-  # Fetches the team name from Slack's team.info API and saves it.
+  # Fetches the team name from Slack's auth.test API and saves it.
+  # auth.test needs no scope, unlike team.info, which requires team:read.
   # Returns the fetched name, or nil when the API call fails.
   # Never raises, so callers can use it without breaking their flow.
   def fetch_name_from_slack
-    Slack.configure do |config|
-      config.token = access_token
-    end
-    team_name = Slack::Web::Client.new.team_info.dig('team', 'name')
+    client = Slack::Web::Client.new(token: access_token, timeout: 3, open_timeout: 3)
+    team_name = client.auth_test['team']
     update!(name: team_name) if team_name.present?
     team_name.presence
   rescue StandardError => e

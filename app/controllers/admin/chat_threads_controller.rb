@@ -7,12 +7,16 @@ module Admin
     # GET /admin/chat_threads or /admin/chat_threads.json
     def index
       set_page_and_extract_portion_from(
-        ChatThread.order(id: :desc)
+        ChatThread.includes(:workspace).order(id: :desc)
       )
+      # Backfill missing names once per workspace, not once per thread.
+      @page.records.filter_map(&:workspace).uniq.each(&:ensure_name)
     end
 
     # GET /admin/chat_threads/1 or /admin/chat_threads/1.json
-    def show; end
+    def show
+      @chat_thread.workspace&.ensure_name
+    end
 
     # GET /admin/chat_threads/new
     def new

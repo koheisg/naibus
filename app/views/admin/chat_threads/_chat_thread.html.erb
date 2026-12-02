@@ -18,8 +18,15 @@
       <dd class="mt-0.5 break-words text-sm text-gray-900"><%= chat_thread.ts_code.presence || '—' %></dd>
     </div>
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">Team code</dt>
-      <dd class="mt-0.5 break-words text-sm text-gray-900"><%= chat_thread.team_code.presence || '—' %></dd>
+      <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">Workspace</dt>
+      <dd class="mt-0.5 break-words text-sm text-gray-900">
+        <% if chat_thread.workspace&.name.present? %>
+          <%= chat_thread.workspace.name %>
+          <span class="text-xs text-gray-500"><%= chat_thread.team_code %></span>
+        <% else %>
+          <%= chat_thread.team_code.presence || '—' %>
+        <% end %>
+      </dd>
     </div>
     <div>
       <dt class="text-xs font-medium uppercase tracking-wide text-gray-400">Channel code</dt>

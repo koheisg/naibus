@@ -21,16 +21,16 @@ RSpec.describe Workspace, type: :model do
 
     before { allow(Slack::Web::Client).to receive(:new).and_return(slack_client) }
 
-    it 'saves the team name returned by team.info' do
-      allow(slack_client).to receive(:team_info)
-        .and_return({ 'team' => { 'name' => 'Fetched Team' } })
+    it 'saves the team name returned by auth.test' do
+      allow(slack_client).to receive(:auth_test)
+        .and_return({ 'team' => 'Fetched Team' })
 
       expect(workspace.fetch_name_from_slack).to eq('Fetched Team')
       expect(workspace.reload.name).to eq('Fetched Team')
     end
 
     it 'returns nil without raising when the API call fails' do
-      allow(slack_client).to receive(:team_info).and_raise(StandardError, 'slack api error')
+      allow(slack_client).to receive(:auth_test).and_raise(StandardError, 'slack api error')
 
       expect(workspace.fetch_name_from_slack).to be_nil
       expect(workspace.reload.name).to be_nil

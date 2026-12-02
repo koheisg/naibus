@@ -166,23 +166,23 @@ RSpec.describe 'Slack' do
       before do
         allow(Slack::Web::Client).to receive(:new).and_return(client)
         allow(client).to receive(:oauth_v2_access).and_return(res)
-        allow(client).to receive(:team_info)
-          .and_return({ 'team' => { 'name' => 'Example Team' } })
+        allow(client).to receive(:auth_test)
+          .and_return({ 'team' => 'Example Team' })
       end
       it 'redirects to edit_workspace_path' do
         get '/slack/auth/callback', params: { code: 'code' }
         expect(response).to redirect_to(edit_workspace_path)
       end
 
-      it 'saves the team name returned by team.info on the workspace' do
+      it 'saves the team name returned by auth.test on the workspace' do
         get '/slack/auth/callback', params: { code: 'code' }
         expect(response).to redirect_to(edit_workspace_path)
         expect(Workspace.find_by(workspace_code: 'workspace_id').name).to eq('Example Team')
       end
 
-      context 'when team.info fails' do
+      context 'when auth.test fails' do
         before do
-          allow(client).to receive(:team_info).and_raise(StandardError, 'slack api error')
+          allow(client).to receive(:auth_test).and_raise(StandardError, 'slack api error')
         end
 
         it 'still completes the auth flow without a name' do
