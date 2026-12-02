@@ -16,6 +16,16 @@ RSpec.describe 'Slack' do
       end
     end
 
+    context 'when params has no "event" (e.g. app_uninstalled)' do
+      let(:params) { { type: 'app_uninstalled', team_id: 'xxxxx' } }
+
+      it 'returns 200' do
+        post_request
+        expect(response).to have_http_status(200)
+        expect(response.body).to eq('')
+      end
+    end
+
     context 'when params["event"]["type"] == "app_mention"' do
       let(:params) { { event: { type: 'app_mention', text: '@naibus foo bar' }, team_id: 'xxxxx' } }
 
