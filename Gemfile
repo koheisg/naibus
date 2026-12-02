@@ -39,5 +39,3 @@ end
 gem 'connection_pool', '~> 2.5'
 gem 'sidekiq', '~> 7.0'
 gem 'webauthn'
-
-gem 'ferrum', '~> 0.13'
