@@ -4,9 +4,9 @@ class SlackController < ApplicationController
   skip_before_action :verify_authenticity_token
 
   def endpoint
-    if params['event']['type'] == 'url_verification'
+    if params[:type] == 'url_verification'
       render json: { challenge: params[:challenge] }, status: 200
-    elsif params['event']['type'] == 'app_mention'
+    elsif params.dig('event', 'type') == 'app_mention'
       workspace = Workspace.find_by!(workspace_code: params[:team_id])
       thread = ChatThread.new(message_code: params[:event][:client_msg_id],
                               role: :user,
@@ -16,7 +16,7 @@ class SlackController < ApplicationController
                               message: params['event']['text'].gsub(/<@.*?>/, ''))
       SlackAppMentionJob.perform_later(workspace, thread) if thread.save
       render json: '', status: 200
-    elsif params['event']['type'] == 'reaction_added' && params['event']['reaction'] == 'naibus'
+    elsif params.dig('event', 'type') == 'reaction_added' && params.dig('event', 'reaction') == 'naibus'
       workspace = Workspace.find_by!(workspace_code: params['authorizations'][0]['team_id'])
       SlackRetriveConversationJob.perform_later(workspace,
                                                 params['event']['item']['channel'],

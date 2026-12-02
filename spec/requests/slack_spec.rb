@@ -6,8 +6,8 @@ RSpec.describe 'Slack' do
   describe 'POST /slack/endpoint' do
     subject(:post_request) { post '/slack/endpoint', params: params }
 
-    context 'when params["event"]["type"] == "url_verification"' do
-      let(:params) { { challenge: 'challenge', event: { type: 'url_verification' } } }
+    context 'when params["type"] == "url_verification"' do
+      let(:params) { { type: 'url_verification', token: 'token', challenge: 'challenge' } }
 
       it 'returns 200' do
         post_request
