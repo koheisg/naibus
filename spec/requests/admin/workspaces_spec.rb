@@ -47,6 +47,38 @@ RSpec.describe 'Admin::Workspaces', type: :request do
       expect(response.body).to include(workspace.workspace_code)
       expect(response.body).not_to include('dummy-old-token')
     end
+
+    context 'when a workspace has no name yet' do
+      let(:slack_client) { instance_double(Slack::Web::Client) }
+
+      before do
+        sign_in_with_passkey
+        allow(Slack::Web::Client).to receive(:new).and_return(slack_client)
+      end
+
+      it 'lazily fetches the team name from Slack and saves it' do
+        workspace = create(:workspace, name: nil)
+        allow(slack_client).to receive(:team_info)
+          .and_return({ 'team' => { 'name' => 'Fetched Team' } })
+
+        get admin_workspaces_path
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include('Fetched Team')
+        expect(workspace.reload.name).to eq('Fetched Team')
+      end
+
+      it 'renders the workspace code when the Slack API fails' do
+        workspace = create(:workspace, name: nil)
+        allow(slack_client).to receive(:team_info).and_raise(StandardError, 'slack api error')
+
+        get admin_workspaces_path
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(workspace.workspace_code)
+        expect(workspace.reload.name).to be_nil
+      end
+    end
   end
 
   describe 'PATCH /admin/workspaces/:id' do

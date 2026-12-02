@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_02_100000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_02_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -63,6 +63,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_02_100000) do
     t.string "open_ai_access_token"
     t.text "system_message"
     t.integer "open_ai_model", default: 0
+    t.string "name"
     t.index ["workspace_code"], name: "index_workspaces_on_workspace_code", unique: true
   end
 
