@@ -8,3 +8,10 @@
 Rails.application.config.filter_parameters += %i[
   passw secret token _key crypt salt certificate otp ssn
 ]
+
+# Conversation content from Slack events and the admin console. Sentry traces
+# include request parameters after this filter, so it also keeps content out of
+# Sentry.
+Rails.application.config.filter_parameters += [
+  /\A(text|blocks|attachments|files|message|system_message)\z/
+]
