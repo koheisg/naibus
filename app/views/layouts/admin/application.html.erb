@@ -20,7 +20,11 @@
         <nav class="flex flex-wrap items-center justify-center gap-4 text-sm font-medium text-gray-600">
           <%= link_to 'Chat threads', admin_chat_threads_path, class: "hover:text-gray-900" %>
           <%= link_to 'Workspaces', admin_workspaces_path, class: "hover:text-gray-900" %>
+          <%= link_to 'Passkeys', admin_passkeys_path, class: "hover:text-gray-900" %>
           <%= link_to 'Sidekiq', '/admin/sidekiq', class: "hover:text-gray-900" %>
+          <% if admin_signed_in? %>
+            <%= button_to 'Logout', admin_session_path, method: :delete, class: "hover:text-gray-900" %>
+          <% end %>
         </nav>
       </div>
     </header>
