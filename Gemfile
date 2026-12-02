@@ -36,6 +36,7 @@ group :development do
   gem 'web-console'
 end
 
+gem 'connection_pool', '~> 2.5'
 gem 'sidekiq', '~> 7.0'
 
 gem 'ferrum', '~> 0.13'
