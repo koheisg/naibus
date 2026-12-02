@@ -50,6 +50,7 @@ class SlackController < ApplicationController
         workspace = Workspace.create!(workspace_code: workspace_id,
                                       access_token:)
       end
+      workspace.fetch_name_from_slack
       session[:user_id] = User.find_or_create_by!(
         workspace_id: workspace.id,
         slack_user_id: res['authed_user']['id']

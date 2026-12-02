@@ -7,6 +7,10 @@ module Admin
     # GET /admin/workspaces
     def index
       @workspaces = Workspace.order(:id)
+      # Lazily backfill names for workspaces connected before names
+      # were tracked. Failures leave the name blank (the code is shown
+      # instead) and never break the page.
+      @workspaces.each(&:ensure_name)
     end
 
     # GET /admin/workspaces/1/edit

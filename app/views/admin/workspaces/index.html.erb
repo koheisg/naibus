@@ -8,7 +8,7 @@
     <table class="min-w-full divide-y divide-gray-200 text-sm">
       <thead class="bg-gray-50">
         <tr>
-          <th class="px-4 py-3 text-left font-semibold text-gray-700">Workspace code</th>
+          <th class="px-4 py-3 text-left font-semibold text-gray-700">Workspace</th>
           <th class="px-4 py-3 text-left font-semibold text-gray-700">OpenAI model</th>
           <th class="px-4 py-3 text-left font-semibold text-gray-700">OpenAI API key</th>
           <th class="px-4 py-3"></th>
@@ -17,7 +17,10 @@
       <tbody class="divide-y divide-gray-100">
         <% @workspaces.each do |workspace| %>
           <tr>
-            <td class="px-4 py-3 font-medium text-gray-900"><%= workspace.workspace_code %></td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-gray-900"><%= workspace.display_name %></div>
+              <div class="text-xs text-gray-500"><%= workspace.workspace_code %></div>
+            </td>
             <td class="px-4 py-3 text-gray-700"><%= workspace.open_ai_model %></td>
             <td class="px-4 py-3 text-gray-700">
               <% if workspace.open_ai_access_token.present? %>
