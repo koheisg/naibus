@@ -43,3 +43,6 @@ pidfile ENV.fetch('PIDFILE', 'tmp/pids/server.pid')
 
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
+
+# Check OpenAI and Slack after each deploy. The result goes to Sentry logs.
+after_booted { SmokeTestJob.enqueue_on_boot }

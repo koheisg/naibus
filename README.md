@@ -46,6 +46,12 @@ Slack app settings under OAuth & Permissions > Redirect URLs.
 Both are public and return only names and counts. The required variables are
 listed in `HealthCheck::REQUIRED_ENV`.
 
+## Smoke test
+
+When the web service boots, the worker calls OpenAI and Slack with the
+credentials of each workspace that has an OpenAI key. It posts nothing to Slack.
+Look for `Smoke test passed` or `Smoke test failed` in Sentry logs.
+
 ## Sentry
 
 Sentry captures unhandled Rails errors and failed Sidekiq jobs in production.
