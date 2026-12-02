@@ -11,4 +11,13 @@ RSpec.describe 'Sentry configuration' do
     expect(config.enabled_patches).not_to include(:logger)
     expect(config.send_default_pii).to be(false)
   end
+
+  it 'drops traces of the Render health check only' do
+    callback = Sentry.configuration.before_send_transaction
+    health = instance_double(Sentry::TransactionEvent, transaction: 'HealthController#show')
+    slack = instance_double(Sentry::TransactionEvent, transaction: 'SlackController#endpoint')
+
+    expect(callback.call(health, {})).to be_nil
+    expect(callback.call(slack, {})).to eq(slack)
+  end
 end
