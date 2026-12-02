@@ -37,5 +37,5 @@ group :development do
 end
 
 gem 'connection_pool', '~> 2.5'
-gem 'sidekiq', '~> 7.0'
+gem 'sidekiq', '~> 8.0'
 gem 'webauthn'
