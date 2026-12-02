@@ -34,6 +34,18 @@ Set `SLACK_REDIRECT_URI` on the web service to
 `https://<host>/slack/auth/callback`. The same URL must be registered in the
 Slack app settings under OAuth & Permissions > Redirect URLs.
 
+## Health checks
+
+- `/healthz` returns 503 when a required environment variable is missing. Set it
+  as the web service's Health Check Path on Render, so that a misconfigured
+  deploy is cancelled and the previous version keeps running.
+- `/healthz/details` also checks the database, Redis and the Sidekiq workers. Do
+  not use it as the Health Check Path: Render restarts instances that keep
+  failing.
+
+Both are public and return only names and counts. The required variables are
+listed in `HealthCheck::REQUIRED_ENV`.
+
 ## Sentry
 
 Sentry captures unhandled Rails errors and failed Sidekiq jobs in production.

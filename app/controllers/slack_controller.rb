@@ -76,6 +76,7 @@ class SlackController < ApplicationController
     Slack::Events::Request.new(request).verify!
   rescue Slack::Events::Request::TimestampExpired, Slack::Events::Request::InvalidSignature => e
     Rails.logger.warn("Rejected Slack request: #{e.class}")
+    Sentry.logger.warn('Rejected Slack request', reason: e.class.name)
     head :unauthorized
   end
 end

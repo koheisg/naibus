@@ -26,6 +26,7 @@ RSpec.describe 'Slack' do
 
       shared_examples 'a rejected request' do
         it 'returns 401 without processing the event' do
+          expect(Sentry.logger).to receive(:warn).with('Rejected Slack request', reason: /Slack::Events::Request/)
           expect { post_request }.not_to change(ChatThread, :count)
           expect(response).to have_http_status(401)
           expect(SlackAppMentionJob).not_to have_been_enqueued

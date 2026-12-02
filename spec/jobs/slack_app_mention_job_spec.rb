@@ -28,6 +28,8 @@ RSpec.describe SlackAppMentionJob do
       before { allow(OpenAiService).to receive(:call).and_raise(Faraday::UnauthorizedError) }
 
       specify do
+        expect(Sentry.logger).to receive(:error)
+          .with('OpenAI authentication failed', workspace_code: workspace.workspace_code)
         expect { subject }.not_to raise_error
         expect(ChatThread.assistant.count).to eq(0)
         expect(SlackResponseJob).not_to have_been_enqueued
@@ -41,6 +43,8 @@ RSpec.describe SlackAppMentionJob do
 
       specify do
         expect(OpenAiService).not_to receive(:call)
+        expect(Sentry.logger).to receive(:error)
+          .with('OpenAI access token is not set', workspace_code: workspace.workspace_code)
         expect { subject }.not_to change(ChatThread.assistant, :count)
         expect(SlackResponseJob).not_to have_been_enqueued
         expect(SlackNoticeJob).to have_been_enqueued

@@ -37,6 +37,7 @@ class SlackAppMentionJob < ApplicationJob
     if access_token.blank?
       Rails.logger.error("[#{self.class.name}] workspace=#{workspace.workspace_code}: " \
                          'OpenAI access token is not set; skipping response generation')
+      Sentry.logger.error('OpenAI access token is not set', workspace_code: workspace.workspace_code)
       SlackNoticeJob.perform_later(workspace, thread, MISSING_KEY_NOTICE)
       return
     end
@@ -48,6 +49,7 @@ class SlackAppMentionJob < ApplicationJob
     # fix it, so log which workspace is affected and tell the user in the thread.
     Rails.logger.error("[#{self.class.name}] workspace=#{workspace.workspace_code}: " \
                        "OpenAI authentication failed (#{e.class}); skipping response generation")
+    Sentry.logger.error('OpenAI authentication failed', workspace_code: workspace.workspace_code)
     SlackNoticeJob.perform_later(workspace, thread, INVALID_KEY_NOTICE)
     nil
   end

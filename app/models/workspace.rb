@@ -22,6 +22,7 @@ class Workspace < ApplicationRecord
     team_name.presence
   rescue StandardError => e
     Rails.logger.warn("Failed to fetch workspace name for #{workspace_code}: #{e.class}: #{e.message}")
+    Sentry.logger.warn('Failed to fetch workspace name', workspace_code:, reason: e.class.name)
     nil
   end
 

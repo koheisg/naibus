@@ -27,6 +27,8 @@ Rails.application.routes.draw do
     end
   end
   root 'top#show'
+  get 'healthz', to: 'health#show'
+  get 'healthz/details', to: 'health#details'
   get 'slack/auth/callback', to: 'slack#auth_callback'
   post 'slack/endpoint', to: 'slack#endpoint'
   resource :workspace, only: %i[show edit update]
