@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   rspec:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # newer images have no Ruby 3.2.2
     timeout-minutes: 15
     services:
       postgres:
