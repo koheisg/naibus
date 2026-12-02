@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   rspec:
-    runs-on: ubuntu-24.04 # newer images have no Ruby 3.2.2
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
       postgres:
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2.2' # keep in sync with Gemfile
+          ruby-version: .ruby-version
           bundler-cache: true
       - run: bin/rails db:create db:schema:load
       - run: bin/rails tailwindcss:build
