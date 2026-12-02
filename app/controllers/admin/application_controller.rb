@@ -52,19 +52,6 @@ module Admin
       reset_session
     end
 
-    # HTTP Basic authentication. This is only used as a bootstrap while no
-    # passkey is registered yet (see Admin::PasskeysController); once the
-    # first passkey exists, Basic credentials no longer grant access
-    # anywhere in the admin console.
-    def basic_auth
-      authenticate_or_request_with_http_basic do |username, password|
-        if ENV['BASIC_AUTH_USER'].present? && ENV['BASIC_AUTH_PASSWORD'].present?
-          ActiveSupport::SecurityUtils.secure_compare(username, ENV['BASIC_AUTH_USER']) &
-            ActiveSupport::SecurityUtils.secure_compare(password, ENV['BASIC_AUTH_PASSWORD'])
-        end
-      end
-    end
-
     def store_webauthn_challenge(challenge)
       session[:webauthn_challenge] = challenge
       session[:webauthn_challenge_expires_at] = CHALLENGE_LIFETIME.from_now.iso8601

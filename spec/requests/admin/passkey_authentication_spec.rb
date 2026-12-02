@@ -9,29 +9,39 @@ RSpec.describe 'Admin passkey authentication', type: :request do
   let(:authenticator) { WebAuthn::FakeAuthenticator.new }
   let(:client) { WebAuthn::FakeClient.new(origin, authenticator: authenticator) }
 
-  around do |example|
-    original_user = ENV.fetch('BASIC_AUTH_USER', nil)
-    original_password = ENV.fetch('BASIC_AUTH_PASSWORD', nil)
-    ENV['BASIC_AUTH_USER'] = 'admin'
-    ENV['BASIC_AUTH_PASSWORD'] = 'bootstrap-secret'
-    example.run
-  ensure
-    ENV['BASIC_AUTH_USER'] = original_user
-    ENV['BASIC_AUTH_PASSWORD'] = original_password
-  end
-
-  def basic_auth_headers
+  def legacy_auth_headers
     { 'HTTP_AUTHORIZATION' =>
-      ActionController::HttpAuthentication::Basic.encode_credentials('admin', 'bootstrap-secret') }
+      ActionController::HttpAuthentication::Basic.encode_credentials('admin', 'legacy-secret') }
   end
 
-  def register_passkey(client:, headers: {}, nickname: 'Test passkey')
-    post options_admin_passkeys_path, headers: headers, as: :json
+  # Creates a stored credential for the supplied fake client without
+  # going through the registration endpoint, so examples can start from
+  # the final state where passkey management requires a signed-in
+  # session even when no passkey existed beforehand.
+  def seed_passkey(client:, nickname: 'Test passkey')
+    options = AdminPasskey.relying_party.options_for_registration(
+      user: AdminPasskey.user_entity,
+      exclude: AdminPasskey.pluck(:credential_id),
+      authenticator_selection: { resident_key: 'preferred', user_verification: 'preferred' }
+    )
+    credential = client.create(challenge: options.challenge)
+    webauthn_credential = AdminPasskey.relying_party.verify_registration(credential, options.challenge)
+    raise 'Failed to verify the fake passkey registration' unless webauthn_credential
+
+    AdminPasskey.create!(
+      credential_id: webauthn_credential.id,
+      public_key: webauthn_credential.public_key,
+      sign_count: webauthn_credential.sign_count,
+      nickname: nickname
+    )
+  end
+
+  def register_passkey(client:, nickname: 'Test passkey')
+    post options_admin_passkeys_path, as: :json
     expect(response).to have_http_status(:ok)
     challenge = JSON.parse(response.body).fetch('challenge')
     credential = client.create(challenge: challenge)
-    post admin_passkeys_path, params: { credential: credential, nickname: nickname },
-                              headers: headers, as: :json
+    post admin_passkeys_path, params: { credential: credential, nickname: nickname }, as: :json
     expect(response).to have_http_status(:ok)
     AdminPasskey.find_by!(credential_id: credential.fetch('id'))
   end
@@ -58,49 +68,46 @@ RSpec.describe 'Admin passkey authentication', type: :request do
     end
   end
 
-  describe 'bootstrap (no passkey registered yet)' do
-    it 'redirects the login page to the registration page' do
+  describe 'when no passkey is registered' do
+    it 'shows the login page instead of a registration redirect' do
       get admin_login_path
-      expect(response).to redirect_to(new_admin_passkey_path)
+      expect(response).to have_http_status(:ok)
     end
 
-    it 'requires Basic authentication for the registration page' do
+    it 'does not allow an unauthenticated visitor to register a passkey' do
       get new_admin_passkey_path
-      expect(response).to have_http_status(:unauthorized)
+      expect(response).to redirect_to(admin_login_path)
 
-      get new_admin_passkey_path, headers: basic_auth_headers
-      expect(response).to have_http_status(:ok)
+      post options_admin_passkeys_path, as: :json
+      expect(response).to have_http_status(:unauthorized)
+      expect(AdminPasskey.count).to eq(0)
     end
 
-    it 'registers the first passkey with Basic authentication and signs in' do
-      expect do
-        register_passkey(client: client, headers: basic_auth_headers)
-      end.to change(AdminPasskey, :count).by(1)
+    it 'does not grant access with legacy authorization headers' do
+      get new_admin_passkey_path, headers: legacy_auth_headers
+      expect(response).to redirect_to(admin_login_path)
 
-      get admin_chat_threads_path
-      expect(response).to have_http_status(:ok)
+      get admin_chat_threads_path, headers: legacy_auth_headers
+      expect(response).to redirect_to(admin_login_path)
     end
   end
 
-  describe 'after the first passkey is registered' do
+  describe 'after a passkey is registered' do
     before { create(:admin_passkey) }
 
-    it 'rejects Basic authentication for the registration page' do
-      get new_admin_passkey_path, headers: basic_auth_headers
+    it 'does not grant registration access with legacy authorization headers' do
+      get new_admin_passkey_path, headers: legacy_auth_headers
       expect(response).to redirect_to(admin_login_path)
     end
 
-    it 'rejects Basic authentication for admin pages' do
-      get admin_chat_threads_path, headers: basic_auth_headers
+    it 'does not grant admin access with legacy authorization headers' do
+      get admin_chat_threads_path, headers: legacy_auth_headers
       expect(response).to redirect_to(admin_login_path)
     end
   end
 
   describe 'passkey login' do
-    before do
-      register_passkey(client: client, headers: basic_auth_headers)
-      delete admin_session_path
-    end
+    before { seed_passkey(client: client) }
 
     it 'logs in with the registered passkey and updates sign_count and last_used_at' do
       passkey = AdminPasskey.last
@@ -127,7 +134,10 @@ RSpec.describe 'Admin passkey authentication', type: :request do
   end
 
   describe 'passkey management' do
-    before { register_passkey(client: client, headers: basic_auth_headers) }
+    before do
+      seed_passkey(client: client)
+      log_in_with_passkey(client: client)
+    end
 
     it 'adds a second passkey while signed in' do
       second_client = WebAuthn::FakeClient.new(origin, authenticator: WebAuthn::FakeAuthenticator.new)

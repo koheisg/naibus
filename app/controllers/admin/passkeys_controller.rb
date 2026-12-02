@@ -2,9 +2,6 @@
 
 module Admin
   class PasskeysController < ApplicationController
-    skip_before_action :require_admin_authentication
-    before_action :authenticate_passkey_management_access
-
     def index
       @passkeys = AdminPasskey.order(:created_at)
     end
@@ -57,20 +54,6 @@ module Admin
       passkey.destroy!
       sign_out_admin! if deleting_current
       redirect_to admin_passkeys_path, notice: 'パスキーを削除しました'
-    end
-
-    private
-
-    # While no passkey is registered yet, the existing Basic credentials
-    # guard the registration flow (bootstrap). As soon as the first
-    # passkey exists, only a passkey-authenticated session can manage
-    # passkeys, and Basic authentication stops working.
-    def authenticate_passkey_management_access
-      if AdminPasskey.none?
-        basic_auth
-      else
-        require_admin_authentication
-      end
     end
   end
 end

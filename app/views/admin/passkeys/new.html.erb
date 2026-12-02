@@ -1,14 +1,7 @@
 <div class="mx-auto max-w-md">
   <h1 class="text-xl font-bold text-gray-900">パスキーを登録</h1>
 
-  <% if AdminPasskey.none? %>
-    <p class="mt-2 text-sm text-gray-600">
-      これは最初のパスキー登録です。登録が完了した時点で Basic 認証は無効になり、
-      以後、管理画面へはパスキーでのみログインできます。
-    </p>
-  <% else %>
-    <p class="mt-2 text-sm text-gray-600">新しいパスキーを追加登録します。</p>
-  <% end %>
+  <p class="mt-2 text-sm text-gray-600">新しいパスキーを追加登録します。</p>
 
   <div class="mt-6"
        data-controller="webauthn"

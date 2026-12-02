@@ -4,12 +4,7 @@ module Admin
   class SessionsController < ApplicationController
     skip_before_action :require_admin_authentication
 
-    def new
-      return unless AdminPasskey.none?
-
-      redirect_to new_admin_passkey_path,
-                  notice: '最初にパスキーを登録してください（登録画面では Basic 認証が必要です）'
-    end
+    def new; end
 
     # POST /admin/session/options (JSON)
     def options
