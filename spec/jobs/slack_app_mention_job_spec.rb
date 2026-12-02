@@ -4,10 +4,9 @@ require 'rails_helper'
 
 RSpec.describe SlackAppMentionJob do
   describe '#perform' do
-    subject do
-      described_class.perform_now(create(:workspace), chat_thread)
-    end
+    subject { described_class.perform_now(workspace, chat_thread) }
 
+    let(:workspace) { create(:workspace, open_ai_access_token: 'test-token') }
     let(:chat_thread) { create(:chat_thread, :user) }
 
     before { allow(OpenAiService).to receive(:call).and_return('foo bar') }
@@ -15,6 +14,34 @@ RSpec.describe SlackAppMentionJob do
     specify do
       expect { subject }.to change(ChatThread.assistant, :count).by(1)
                         .and have_enqueued_job(SlackResponseJob)
+    end
+
+    specify 'is idempotent when the same mention is processed twice' do
+      expect do
+        described_class.perform_now(workspace, chat_thread)
+        described_class.perform_now(workspace, chat_thread)
+      end.to change(ChatThread.assistant, :count).by(1)
+         .and have_enqueued_job(SlackResponseJob).exactly(1).times
+    end
+
+    context 'when OpenAI authentication fails' do
+      before { allow(OpenAiService).to receive(:call).and_raise(Faraday::UnauthorizedError) }
+
+      specify do
+        expect { subject }.not_to raise_error
+        expect(ChatThread.assistant.count).to eq(0)
+        expect(SlackResponseJob).not_to have_been_enqueued
+      end
+    end
+
+    context 'when the workspace has no OpenAI access token' do
+      let(:workspace) { create(:workspace, open_ai_access_token: nil) }
+
+      specify do
+        expect(OpenAiService).not_to receive(:call)
+        expect { subject }.not_to change(ChatThread.assistant, :count)
+        expect(SlackResponseJob).not_to have_been_enqueued
+      end
     end
   end
 end
