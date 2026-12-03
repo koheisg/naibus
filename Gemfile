@@ -36,6 +36,6 @@ group :development do
   gem 'web-console'
 end
 
-gem 'connection_pool', '~> 2.5'
-gem 'sidekiq', '~> 8.0'
+gem 'connection_pool', '~> 3.0'
+gem 'sidekiq', '~> 8.1'
 gem 'webauthn'
