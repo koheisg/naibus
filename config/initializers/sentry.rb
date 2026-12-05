@@ -9,7 +9,6 @@ Sentry.init do |config|
   config.send_default_pii = false
   # Send only what the app passes to Sentry.logger. Automatic Rails logs could
   # include Slack messages.
-  config.enable_logs = true
   config.rails.structured_logging.enabled = false
   config.traces_sample_rate = ENV.fetch('SENTRY_TRACES_SAMPLE_RATE', '0.1').to_f
   # Render calls /healthz every few seconds, which would use up the trace quota.
