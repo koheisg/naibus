@@ -50,7 +50,24 @@ listed in `HealthCheck::REQUIRED_ENV`.
 
 When the web service boots, the worker calls OpenAI and Slack with the
 credentials of each workspace that has an OpenAI key. It posts nothing to Slack.
-Look for `Smoke test passed` or `Smoke test failed` in Sentry logs.
+Look for `Smoke test passed` or `Smoke test failed` in Sentry logs or in the
+worker's Render logs.
+
+To run it now, without a deploy, start a one-off job on the web service:
+
+```sh
+render jobs create srv-cf58f9ha6gdq37mkhfag --start-command "bin/rails smoke_test:run"
+```
+
+It prints how many workspaces passed and exits with status 1 if any failed.
+
+## Tests
+
+`bundle exec rspec` runs every spec. The system specs in `spec/system` drive
+headless Chrome, so Chrome and chromedriver must be installed; set `CHROME_BIN`
+if Chrome is not on the default path. They sign in with Chrome's virtual
+authenticator, and fail on any browser console error, so they catch a broken
+import map or Stimulus controller.
 
 ## Sentry
 

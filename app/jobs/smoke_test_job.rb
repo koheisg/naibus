@@ -37,17 +37,21 @@ class SmokeTestJob < ApplicationJob
   end
   private_class_method :first_boot?
 
+  # Returns whether both checks passed. bin/rails smoke_test:run calls it
+  # directly to test on demand.
   def perform(workspace, commit)
     raise WorkerNotUpdated if HealthCheck.commit != commit
 
     results = { openai: check { ask_openai(workspace) }, slack: check { slack_authenticated?(workspace) } }
     attributes = { workspace_code: workspace.workspace_code, commit:, **results }
+    passed = results.values.all?('ok')
+    message = passed ? 'Smoke test passed' : 'Smoke test failed'
 
-    if results.values.all?('ok')
-      Sentry.logger.info('Smoke test passed', **attributes)
-    else
-      Sentry.logger.error('Smoke test failed', **attributes)
-    end
+    # Render keeps the stdout log too, so the result can be read there.
+    Rails.logger.public_send(passed ? :info : :error,
+                             "#{message} #{attributes.map { |key, value| "#{key}=#{value}" }.join(' ')}")
+    Sentry.logger.public_send(passed ? :info : :error, message, **attributes)
+    passed
   end
 
   private

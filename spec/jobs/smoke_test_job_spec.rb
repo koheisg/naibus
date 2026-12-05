@@ -41,6 +41,21 @@ RSpec.describe SmokeTestJob, type: :job do
       described_class.perform_now(workspace, 'abcdef1')
     end
 
+    it 'also writes the result to the Rails log, which Render keeps' do
+      allow(slack_client).to receive(:auth_test).and_raise(Slack::Web::Api::Errors::InvalidAuth, 'invalid_auth')
+      allow(Rails.logger).to receive(:error)
+
+      expect(described_class.new.perform(workspace, 'abcdef1')).to be(false)
+      expect(Rails.logger).to have_received(:error).with(
+        "Smoke test failed workspace_code=#{workspace.workspace_code} commit=abcdef1 " \
+        'openai=ok slack=Slack::Web::Api::Errors::InvalidAuth'
+      )
+    end
+
+    it 'returns true when both checks pass' do
+      expect(described_class.new.perform(workspace, 'abcdef1')).to be(true)
+    end
+
     it 'waits while the worker still runs another commit' do
       expect { described_class.perform_now(workspace, '1234567') }
         .to have_enqueued_job(described_class).with(workspace, '1234567')
