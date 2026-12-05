@@ -1,12 +1,29 @@
 # frozen_string_literal: true
 
 require 'capybara/rspec'
+require 'capybara/selenium/driver'
 
 # WebAuthn only works on a secure origin, and localhost counts as one.
 Capybara.server = :puma, { Silent: true }
 Capybara.server_host = 'localhost'
 Capybara.server_port = 31_337
 Capybara.app_host = "http://localhost:#{Capybara.server_port}"
+
+# Capybara 3.40.0 clears storage with origin '*', which Chrome 158 rejects.
+# Fixed upstream in teamcapybara/capybara#2868; remove after the next release.
+module ChromeStorageClearFix
+  private
+
+  def execute_cdp(cmd, params = {})
+    super
+  rescue Selenium::WebDriver::Error::InvalidArgumentError
+    raise unless cmd == 'Storage.clearDataForOrigin' && params[:origin] == '*'
+
+    super('Network.clearBrowserCookies')
+    super(cmd, { origin: Capybara.app_host, storageTypes: 'local_storage' })
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageClearFix)
 
 module SystemHelper
   # Chrome's virtual authenticator answers navigator.credentials like a
