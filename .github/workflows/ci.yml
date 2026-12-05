@@ -35,4 +35,11 @@ jobs:
           bundler-cache: true
       - run: bin/rails db:create db:schema:load
       - run: bin/rails tailwindcss:build
+      # System specs drive the Chrome that ubuntu-latest ships with.
       - run: bundle exec rspec
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: capybara-screenshots
+          path: tmp/capybara
+          if-no-files-found: ignore
