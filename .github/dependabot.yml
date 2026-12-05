@@ -15,13 +15,6 @@ updates:
       security:
         applies-to: security-updates
         patterns: ['*']
-    ignore:
-      # Rails 8.0's Action Cable requires redis < 6.
-      - dependency-name: redis
-        update-types: [version-update:semver-major]
-      # Active Support 8.0 passes quirks_mode, which json 3 rejects.
-      - dependency-name: json
-        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
