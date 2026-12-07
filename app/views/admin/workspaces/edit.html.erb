@@ -7,7 +7,7 @@
   <div class="card">
     <%= form_with(model: [:admin, @workspace]) do |form| %>
       <% if @workspace.errors.any? %>
-        <div class="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div class="mb-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           <ul class="list-inside list-disc">
             <% @workspace.errors.full_messages.each do |message| %>
               <li><%= message %></li>
@@ -17,8 +17,8 @@
       <% end %>
 
       <div class="mb-6">
-        <%= form.label :open_ai_access_token, 'OpenAI API key', class: "mb-1 block text-sm font-medium text-gray-700" %>
-        <%= form.password_field :open_ai_access_token, value: nil, autocomplete: 'new-password', class: "w-full rounded-md border border-gray-300 px-3 py-2" %>
+        <%= form.label :open_ai_access_token, 'OpenAI API key', class: "form-label" %>
+        <%= form.password_field :open_ai_access_token, value: nil, autocomplete: 'new-password', class: "form-input" %>
         <p class="mt-1 text-sm text-gray-500">
           <% if @workspace.open_ai_access_token.present? %>
             現在のキー: 設定済み（****<%= @workspace.open_ai_access_token[-4..] %>）。変更する場合のみ入力してください。空欄のまま保存すると現在のキーが保持されます。
@@ -29,8 +29,8 @@
       </div>
 
       <div class="mb-6">
-        <%= form.label :open_ai_model, class: "mb-1 block text-sm font-medium text-gray-700" %>
-        <%= form.select :open_ai_model, Workspace.open_ai_models.keys, {}, class: "w-full rounded-md border border-gray-300 px-3 py-2" %>
+        <%= form.label :open_ai_model, 'OpenAI model', class: "form-label" %>
+        <%= form.select :open_ai_model, Workspace.open_ai_models.keys, {}, class: "form-input" %>
       </div>
 
       <div class="flex items-center gap-4">
