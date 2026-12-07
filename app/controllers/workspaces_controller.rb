@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class WorkspacesController < ApplicationController
-  # before_action :require_connected_workspace
+  before_action :require_connected_workspace
 
   def edit; end
 
