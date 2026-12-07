@@ -19,7 +19,7 @@ gem 'sentry-sidekiq', '~> 7.3.0'
 gem 'slack-ruby-client'
 gem 'sprockets-rails'
 gem 'stimulus-rails'
-gem 'tailwindcss-rails'
+gem 'tailwindcss-rails', '~> 4.7'
 gem 'turbo-rails'
 gem 'tzinfo-data', platforms: %i[mingw mswin x64_mingw jruby]
 

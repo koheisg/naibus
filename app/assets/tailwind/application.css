@@ -1,0 +1,80 @@
+@import "tailwindcss";
+/* Base styles only: the plugin's own .form-input class would override ours. */
+@plugin "@tailwindcss/forms" {
+  strategy: "base";
+}
+
+/* Tailwind v4 changed these defaults; keep the v3 look. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Classes that other classes build on must be utilities to be used with @apply. */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition duration-150 ease-in-out focus:outline-hidden focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility badge {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+}
+
+@utility flash {
+  @apply mb-6 rounded-lg px-4 py-3 text-sm font-medium;
+}
+
+@layer components {
+  .btn-primary {
+    @apply btn bg-blue-600 text-white shadow-xs hover:bg-blue-700 focus:ring-blue-500;
+  }
+
+  .btn-secondary {
+    @apply btn border border-gray-300 bg-white text-gray-700 shadow-xs hover:bg-gray-50 focus:ring-blue-500;
+  }
+
+  .btn-danger {
+    @apply btn border border-red-200 bg-white text-red-600 shadow-xs hover:bg-red-50 focus:ring-red-500;
+  }
+
+  .card {
+    @apply rounded-xl border border-gray-200 bg-white p-6 shadow-xs;
+  }
+
+  .badge-user {
+    @apply badge bg-sky-100 text-sky-700;
+  }
+
+  .badge-assistant {
+    @apply badge bg-violet-100 text-violet-700;
+  }
+
+  .badge-neutral {
+    @apply badge bg-gray-100 text-gray-600;
+  }
+
+  .form-label {
+    @apply mb-1 block text-sm font-medium text-gray-700;
+  }
+
+  .form-input {
+    @apply block w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 shadow-xs outline-hidden transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500;
+  }
+
+  .flash-notice {
+    @apply flash bg-green-50 text-green-700;
+  }
+
+  .flash-alert {
+    @apply flash bg-red-50 text-red-700;
+  }
+}
