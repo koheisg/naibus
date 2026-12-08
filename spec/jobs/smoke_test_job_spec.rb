@@ -68,7 +68,6 @@ RSpec.describe SmokeTestJob, type: :job do
       workspace
       create(:workspace, open_ai_access_token: nil)
       allow(HealthCheck).to receive(:missing_env).and_return([])
-      allow(Sidekiq).to receive(:redis).and_return('OK')
     end
 
     it 'enqueues one job for each workspace with an OpenAI key' do
@@ -76,18 +75,29 @@ RSpec.describe SmokeTestJob, type: :job do
         .to have_enqueued_job(described_class).with(workspace, 'abcdef1').once
     end
 
+    def record_enqueued_test(commit, at:)
+      SolidQueue::Job.create!(class_name: described_class.name, queue_name: 'default', created_at: at,
+                              arguments: { 'arguments' => [{ '_aj_globalid' => 'gid://x' }, commit] }.to_json)
+    end
+
     it 'does nothing when this commit was tested recently' do
-      allow(Sidekiq).to receive(:redis).and_return(nil)
+      record_enqueued_test('abcdef1', at: 1.minute.ago)
       expect { described_class.enqueue_on_boot }.not_to have_enqueued_job(described_class)
+    end
+
+    it 'tests again after the window or for another commit' do
+      record_enqueued_test('abcdef1', at: 11.minutes.ago)
+      record_enqueued_test('1234567', at: 1.minute.ago)
+      expect { described_class.enqueue_on_boot }.to have_enqueued_job(described_class).once
     end
 
     it 'does nothing when a required variable is missing' do
-      allow(HealthCheck).to receive(:missing_env).and_return(['REDIS_URL'])
+      allow(HealthCheck).to receive(:missing_env).and_return(['DATABASE_URL'])
       expect { described_class.enqueue_on_boot }.not_to have_enqueued_job(described_class)
     end
 
-    it 'does not raise when Redis is down' do
-      allow(Sidekiq).to receive(:redis).and_raise(RedisClient::CannotConnectError)
+    it 'does not raise when the database is down' do
+      allow(SolidQueue::Job).to receive(:where).and_raise(ActiveRecord::ConnectionNotEstablished)
       expect { described_class.enqueue_on_boot }.not_to raise_error
     end
   end

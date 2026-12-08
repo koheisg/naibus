@@ -1,22 +1,11 @@
 services:
-  - type: redis
-    name: sidekiq-redis
-    region: singapore
-    maxmemoryPolicy: noeviction
-    ipAllowList: [] # only allow internal connections
-
   - type: worker
     name: sidekiq-worker
     env: ruby
     region: singapore
     buildCommand: bundle install
-    startCommand: bundle exec sidekiq
+    startCommand: bin/jobs
     envVars:
-      - key: REDIS_URL
-        fromService:
-          type: redis
-          name: sidekiq-redis
-          property: connectionString
       - key: RAILS_MASTER_KEY
         sync: false
       - key: SENTRY_DSN

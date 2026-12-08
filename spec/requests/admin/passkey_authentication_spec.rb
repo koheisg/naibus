@@ -61,10 +61,10 @@ RSpec.describe 'Admin passkey authentication', type: :request do
       expect(response).to redirect_to(admin_login_path)
     end
 
-    it 'does not expose the Sidekiq console' do
+    it 'does not expose the job console' do
       # The mount is behind a route constraint, so without an admin
       # session the route does not match at all.
-      expect { get '/admin/sidekiq' }.to raise_error(ActionController::RoutingError)
+      expect { get '/admin/jobs' }.to raise_error(ActionController::RoutingError)
     end
   end
 
@@ -145,6 +145,14 @@ RSpec.describe 'Admin passkey authentication', type: :request do
       expect do
         register_passkey(client: second_client, nickname: 'Second passkey')
       end.to change(AdminPasskey, :count).by(1)
+    end
+
+    it 'shows the job console' do
+      get '/admin/jobs'
+      follow_redirect! while response.redirect?
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('Queues')
     end
 
     it 'does not allow deleting the last passkey' do

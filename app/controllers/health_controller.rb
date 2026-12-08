@@ -2,7 +2,7 @@
 
 class HealthController < ActionController::API
   # For Render's Health Check Path. Checks configuration only: Render restarts
-  # instances that keep failing, which would not fix a database or Redis outage.
+  # instances that keep failing, which would not fix a database outage.
   def show
     missing_env = HealthCheck.missing_env
     render_health(missing_env.empty?, missing_env:)
@@ -12,7 +12,7 @@ class HealthController < ActionController::API
   def details
     missing_env = HealthCheck.missing_env
     dependencies = HealthCheck.dependencies
-    worker_processes = HealthCheck.worker_processes if dependencies[:redis]
+    worker_processes = HealthCheck.worker_processes if dependencies[:database]
     render_health(missing_env.empty? && dependencies.values.all?,
                   missing_env:, dependencies:, worker_processes:)
   end

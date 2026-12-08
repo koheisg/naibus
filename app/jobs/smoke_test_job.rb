@@ -2,7 +2,7 @@
 
 # Checks that a deployed version can reach OpenAI and Slack with a workspace's
 # own credentials. Posts nothing to Slack: the result goes to Sentry logs.
-# The web process enqueues it on boot, so it also covers web, Redis and worker.
+# The web process enqueues it on boot, so it also covers web, the queue and worker.
 class SmokeTestJob < ApplicationJob
   # The web and the worker deploy separately. Wait until the worker runs the
   # same commit, so that the result describes the new version of both.
@@ -29,11 +29,13 @@ class SmokeTestJob < ApplicationJob
     Sentry.logger.error('Failed to enqueue the smoke test', reason: e.class.name)
   end
 
-  # Limits a web process that keeps restarting to one test per window.
+  # Limits a web process that keeps restarting to one test per window. Solid
+  # Queue keeps finished jobs for a day, so the jobs table tells whether a
+  # test for this commit was enqueued recently.
   def self.first_boot?(commit)
-    Sidekiq.redis do |connection|
-      connection.call('SET', "smoke_test:#{commit}", '1', 'NX', 'EX', DUPLICATE_WINDOW.to_i)
-    end.present?
+    !SolidQueue::Job.where(class_name: name, created_at: DUPLICATE_WINDOW.ago..)
+                    .where('arguments LIKE ?', "%#{commit}%")
+                    .exists?
   end
   private_class_method :first_boot?
 

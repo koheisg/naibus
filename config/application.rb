@@ -34,5 +34,10 @@ module Naibus
 
     # Don't generate system test files.
     config.generators.system_tests = nil
+
+    # Mission Control (the job console under /admin/jobs) uses the admin
+    # passkey session instead of its own Basic auth.
+    config.mission_control.jobs.base_controller_class = 'Admin::ApplicationController'
+    config.mission_control.jobs.http_basic_auth_enabled = false
   end
 end

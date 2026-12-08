@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Route constraint that only exposes the mounted Sidekiq Web console to
+# Route constraint that only exposes the mounted Mission Control job console to
 # requests carrying an admin passkey session, so the console shares the
 # admin console's passkey-only authentication instead of Basic auth.
 class AdminAuthenticationConstraint

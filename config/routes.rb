@@ -1,14 +1,12 @@
 # frozen_string_literal: true
 
-require 'sidekiq/web'
-
 Rails.application.routes.draw do
   namespace :admin do
-    # Sidekiq Web is gated by the admin passkey session (see
+    # The job console is gated by the admin passkey session (see
     # AdminAuthenticationConstraint); without a session the route does
     # not match and returns 404.
     constraints(AdminAuthenticationConstraint.new) do
-      mount Sidekiq::Web => '/sidekiq'
+      mount MissionControl::Jobs::Engine => '/jobs'
     end
 
     get 'login', to: 'sessions#new', as: :login

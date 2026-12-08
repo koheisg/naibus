@@ -34,12 +34,20 @@ Set `SLACK_REDIRECT_URI` on the web service to
 `https://<host>/slack/auth/callback`. The same URL must be registered in the
 Slack app settings under OAuth & Permissions > Redirect URLs.
 
+## Background jobs
+
+Jobs run on Solid Queue, which keeps them in the application's PostgreSQL
+database. The worker service runs `bin/jobs`; locally, `bin/dev` starts it with
+the web server. Failed jobs are retried 5 times over about 6 minutes (see
+`ApplicationJob`). Signed-in admins can see the queues and failed jobs at
+`/admin/jobs`.
+
 ## Health checks
 
 - `/healthz` returns 503 when a required environment variable is missing. Set it
   as the web service's Health Check Path on Render, so that a misconfigured
   deploy is cancelled and the previous version keeps running.
-- `/healthz/details` also checks the database, Redis and the Sidekiq workers. Do
+- `/healthz/details` also checks the database and the Solid Queue workers. Do
   not use it as the Health Check Path: Render restarts instances that keep
   failing.
 
@@ -71,7 +79,8 @@ import map or Stimulus controller.
 
 ## Sentry
 
-Sentry captures unhandled Rails errors and failed Sidekiq jobs in production.
+Sentry captures unhandled Rails errors, and jobs that still fail after their
+retries, in production.
 
 1. Create a Ruby on Rails project in Sentry.
 2. Set `SENTRY_DSN` to the project's DSN. On Render, add it to every web and

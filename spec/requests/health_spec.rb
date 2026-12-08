@@ -35,8 +35,8 @@ RSpec.describe 'Health', type: :request do
       end
     end
 
-    it 'does not depend on Redis' do
-      allow(Sidekiq).to receive(:redis).and_raise(RedisClient::CannotConnectError)
+    it 'does not depend on the database' do
+      allow(ActiveRecord::Base).to receive(:connection).and_raise(ActiveRecord::ConnectionNotEstablished)
 
       get '/healthz'
 
@@ -45,39 +45,46 @@ RSpec.describe 'Health', type: :request do
   end
 
   describe 'GET /healthz/details' do
-    let(:processes) { 2 }
-
-    before do
-      allow(Sidekiq).to receive(:redis).and_return('PONG')
-      allow(Sidekiq::ProcessSet).to receive(:new).and_return(instance_double(Sidekiq::ProcessSet, size: processes))
+    def register_worker(heartbeat_at)
+      SolidQueue::Process.create!(kind: 'Worker', name: "worker-#{SecureRandom.hex(4)}", pid: 1,
+                                  hostname: 'test', last_heartbeat_at: heartbeat_at)
     end
+
+    before { 2.times { register_worker(Time.current) } }
 
     it 'returns 200 when every dependency works' do
       get '/healthz/details'
 
       expect(response).to have_http_status(:ok)
-      expect(json).to include('dependencies' => { 'database' => true, 'redis' => true, 'worker' => true },
+      expect(json).to include('dependencies' => { 'database' => true, 'worker' => true },
                               'worker_processes' => 2)
     end
 
-    context 'when no worker is running' do
-      let(:processes) { 0 }
+    context 'when no worker has a recent heartbeat' do
+      before do
+        SolidQueue::Process.delete_all
+        register_worker(1.hour.ago)
+      end
 
       it 'returns 503' do
         get '/healthz/details'
 
         expect(response).to have_http_status(:service_unavailable)
-        expect(json['dependencies']).to include('redis' => true, 'worker' => false)
+        expect(json['dependencies']).to include('database' => true, 'worker' => false)
+        expect(json['worker_processes']).to eq(0)
       end
     end
 
-    it 'returns 503 without the error message when Redis is down' do
-      allow(Sidekiq).to receive(:redis).and_raise(RedisClient::CannotConnectError, 'redis://secret-host')
+    it 'returns 503 without the error message when the database is down' do
+      allow(ActiveRecord::Base).to receive(:connection)
+        .and_raise(ActiveRecord::ConnectionNotEstablished, 'postgres://secret-host')
+      allow(HealthCheck).to receive(:worker_processes)
+        .and_raise(ActiveRecord::ConnectionNotEstablished, 'postgres://secret-host')
 
       get '/healthz/details'
 
       expect(response).to have_http_status(:service_unavailable)
-      expect(json['dependencies']).to include('redis' => false)
+      expect(json['dependencies']).to include('database' => false, 'worker' => false)
       expect(response.body).not_to include('secret-host')
     end
   end

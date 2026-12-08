@@ -111,6 +111,8 @@ GEM
     drb (2.2.3)
     erb (6.0.7)
     erubi (1.13.1)
+    et-orbi (1.4.2)
+      tzinfo
     event_stream_parser (1.0.0)
     factory_bot (6.7.0)
       activesupport (>= 7.0.0)
@@ -132,6 +134,9 @@ GEM
     ffi (1.17.4-x86_64-linux-gnu)
     formatador (1.2.3)
       reline
+    fugit (1.14.0)
+      et-orbi (~> 1.4)
+      raabro (~> 1.4)
     geared_pagination (1.2.0)
       activesupport (>= 5.0)
       addressable (>= 2.5.0)
@@ -194,6 +199,16 @@ GEM
     minitest (6.1.0)
       drb (~> 2.0)
       prism (>= 1.5, < 3)
+    mission_control-jobs (1.3.1)
+      actioncable (>= 7.1)
+      actionpack (>= 7.1)
+      activejob (>= 7.1)
+      activerecord (>= 7.1)
+      importmap-rails (>= 1.2.1)
+      irb (~> 1.13)
+      railties (>= 7.1)
+      stimulus-rails
+      turbo-rails
     msgpack (1.8.7)
     multipart-post (2.4.1)
     nenv (0.3.0)
@@ -234,6 +249,7 @@ GEM
     public_suffix (7.0.5)
     puma (8.1.4)
       nio4r (~> 2.0)
+    raabro (1.5.0)
     racc (1.8.1)
     rack (3.2.9)
     rack-session (2.1.2)
@@ -286,10 +302,6 @@ GEM
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
       tsort
-    redis (5.4.1)
-      redis-client (>= 0.22.0)
-    redis-client (0.31.0)
-      connection_pool
     regexp_parser (2.13.4)
     reline (0.7.0)
       io-console (~> 0.5)
@@ -334,16 +346,7 @@ GEM
       bigdecimal
       concurrent-ruby (~> 1.0, >= 1.0.2)
       logger
-    sentry-sidekiq (7.3.0)
-      sentry-ruby (~> 7.3.0)
-      sidekiq (>= 5.0)
     shellany (0.0.1)
-    sidekiq (8.1.8)
-      connection_pool (>= 3.0.0)
-      json (>= 2.16.0)
-      logger (>= 1.7.0)
-      rack (>= 3.2.0)
-      redis-client (>= 0.29.0)
     simplecov (0.22.0)
       docile (~> 1.1)
       simplecov-html (~> 0.11)
@@ -356,6 +359,13 @@ GEM
       faraday-multipart
       gli
       hashie
+    solid_queue (1.7.2)
+      activejob (>= 7.1)
+      activerecord (>= 7.1)
+      concurrent-ruby (>= 1.3.1)
+      fugit (~> 1.11)
+      railties (>= 7.1)
+      thor (>= 1.3.1)
     sprockets (4.4.1)
       concurrent-ruby (~> 1.1)
       logger
@@ -414,7 +424,6 @@ PLATFORMS
 DEPENDENCIES
   bootsnap
   capybara
-  connection_pool (~> 3.0)
   debug
   factory_bot_rails
   geared_pagination
@@ -422,18 +431,17 @@ DEPENDENCIES
   guard-rspec
   importmap-rails
   jbuilder
+  mission_control-jobs
   pg
   puma
   rails (~> 8.1.4)
-  redis
   rspec-rails
   ruby-openai
   selenium-webdriver
   sentry-rails (~> 7.3.0)
-  sentry-sidekiq (~> 7.3.0)
-  sidekiq (~> 8.1)
   simplecov
   slack-ruby-client
+  solid_queue
   sprockets-rails
   stimulus-rails
   tailwindcss-rails (~> 4.7)
