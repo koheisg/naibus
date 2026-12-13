@@ -9,7 +9,7 @@ RSpec.describe OpenAiService, type: :model do
 
     let(:messages) { [{ role: 'user', content: 'Hello!' }] }
     let(:access_token) { 'test_access_token' }
-    let(:model) { 'gpt-5-nano' }
+    let(:model) { 'gpt-6-luna' }
     let(:mock_response) do
       {
         'output' => [
@@ -26,23 +26,23 @@ RSpec.describe OpenAiService, type: :model do
 
     it { is_expected.to eq('Hi there!') }
 
-    context 'with a web_search-capable model' do
-      let(:model) { 'gpt-5-mini' }
+    it 'sends the model and omits the web_search tool' do
+      subject
+      expect(responses).to have_received(:create) do |parameters:|
+        expect(parameters).to include(model: 'gpt-6-luna')
+        expect(parameters).not_to have_key(:tools)
+      end
+    end
+
+    context 'with a model listed in WEB_SEARCH_MODELS' do
+      before { stub_const('OpenAiService::WEB_SEARCH_MODELS', ['gpt-6.1-terra']) }
+
+      let(:model) { 'gpt-6.1-terra' }
 
       it 'enables the web_search tool' do
         subject
         expect(responses).to have_received(:create)
           .with(hash_including(parameters: hash_including(tools: [{ type: 'web_search' }])))
-      end
-    end
-
-    context 'with a nano model' do
-      let(:model) { 'gpt-5-nano' }
-
-      it 'omits the web_search tool' do
-        subject
-        expect(responses).to have_received(:create)
-          .with(hash_including(parameters: hash_excluding(:tools)))
       end
     end
   end

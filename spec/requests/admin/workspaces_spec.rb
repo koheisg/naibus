@@ -59,29 +59,29 @@ RSpec.describe 'Admin::Workspaces', type: :request do
 
   describe 'PATCH /admin/workspaces/:id' do
     let!(:workspace) do
-      create(:workspace, open_ai_access_token: 'dummy-old-token', open_ai_model: 'gpt-5-nano')
+      create(:workspace, open_ai_access_token: 'dummy-old-token', open_ai_model: 'gpt-6-luna')
     end
 
     before { sign_in_with_passkey }
 
     it 'updates the OpenAI API key and model' do
       patch admin_workspace_path(workspace),
-            params: { workspace: { open_ai_access_token: 'dummy-new-token', open_ai_model: 'gpt-5-mini' } }
+            params: { workspace: { open_ai_access_token: 'dummy-new-token', open_ai_model: 'gpt-6.1-terra' } }
 
       expect(response).to redirect_to(admin_workspaces_url)
       workspace.reload
       expect(workspace.open_ai_access_token).to eq('dummy-new-token')
-      expect(workspace.open_ai_model).to eq('gpt-5-mini')
+      expect(workspace.open_ai_model).to eq('gpt-6.1-terra')
     end
 
     it 'keeps the current key when the token field is blank' do
       patch admin_workspace_path(workspace),
-            params: { workspace: { open_ai_access_token: '', open_ai_model: 'gpt-5-mini' } }
+            params: { workspace: { open_ai_access_token: '', open_ai_model: 'gpt-6.1-terra' } }
 
       expect(response).to redirect_to(admin_workspaces_url)
       workspace.reload
       expect(workspace.open_ai_access_token).to eq('dummy-old-token')
-      expect(workspace.open_ai_model).to eq('gpt-5-mini')
+      expect(workspace.open_ai_model).to eq('gpt-6.1-terra')
     end
   end
 end

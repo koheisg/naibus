@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 class OpenAiService
-  # Models that support the built-in web_search tool (nano tiers don't).
-  WEB_SEARCH_MODELS = %w[gpt-5 gpt-5-mini gpt-4.1 gpt-4.1-mini gpt-4o].freeze
+  # Models that get the built-in web_search tool. Empty until it is confirmed
+  # that the GPT-6 models the workspaces can choose support it.
+  WEB_SEARCH_MODELS = [].freeze
 
-  def self.call(messages:, access_token:, model: 'gpt-5-nano')
+  def self.call(messages:, access_token:, model: 'gpt-6-luna')
     client = OpenAI::Client.new(access_token:, request_timeout: 100_000)
 
     system_message = messages.find { _1[:role].to_s == 'system' }

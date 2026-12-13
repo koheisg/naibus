@@ -11,7 +11,7 @@ RSpec.describe 'Workspace settings' do
       get edit_workspace_path
       expect(response).to redirect_to(root_path)
 
-      patch workspace_path, params: { workspace: { open_ai_model: 'gpt-5-mini' } }
+      patch workspace_path, params: { workspace: { open_ai_model: 'gpt-6.1-terra' } }
       expect(response).to redirect_to(root_path)
     end
   end
@@ -34,9 +34,9 @@ RSpec.describe 'Workspace settings' do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('Acme')
 
-      patch workspace_path, params: { workspace: { open_ai_model: 'gpt-5-mini' } }
+      patch workspace_path, params: { workspace: { open_ai_model: 'gpt-6.1-terra' } }
       expect(response).to redirect_to(workspace_path)
-      expect(Workspace.find_by(workspace_code: 'T0ACME').open_ai_model).to eq('gpt-5-mini')
+      expect(Workspace.find_by(workspace_code: 'T0ACME').open_ai_model).to eq('gpt-6.1-terra')
 
       get workspace_path
       expect(response).to have_http_status(:ok)

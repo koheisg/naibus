@@ -3,7 +3,9 @@
 class Workspace < ApplicationRecord
   validates :workspace_code, presence: true, uniqueness: true
   validates :access_token, presence: true
-  enum :open_ai_model, ['gpt-5-nano', 'gpt-5-mini']
+  # Stored as the index. OpenAI shut down gpt-5-nano (0) and gpt-5-mini (1) on
+  # 2026-12-11, so each index now names the successor OpenAI recommends.
+  enum :open_ai_model, ['gpt-6-luna', 'gpt-6.1-terra']
 
   # Human-readable identifier: the Slack team name when known,
   # otherwise the raw team id (workspace_code).
