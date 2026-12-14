@@ -56,6 +56,55 @@ RSpec.describe SmokeTestJob, type: :job do
       expect(described_class.new.perform(workspace, 'abcdef1')).to be(true)
     end
 
+    context 'in the reply test workspace' do
+      let(:workspace) do
+        create(:workspace, workspace_code: 'T02QQ7JJ1', access_token: 'xoxb-1', open_ai_access_token: 'sk-1')
+      end
+      let(:replies) { [{ 'ts' => '1.1' }, { 'ts' => '1.2' }] }
+
+      before do
+        allow(slack_client).to receive(:chat_postMessage).and_return({ 'ts' => '1.1' })
+        allow(slack_client).to receive(:conversations_replies).and_return({ 'messages' => replies })
+        allow(SlackAppMentionJob).to receive(:perform_now)
+      end
+
+      it 'posts a question and checks that the production job answered it in the thread' do
+        expect_log(:info, 'Smoke test passed', openai: 'ok', slack: 'ok', reply: 'ok')
+        described_class.perform_now(workspace, 'abcdef1')
+
+        expect(slack_client).to have_received(:chat_postMessage)
+          .with(channel: 'C0BJQ3JHSDA', text: '疎通確認です（commit=abcdef1）。「OK」とだけ返してください。')
+        thread = ChatThread.find_by!(message_code: 'smoke-test-1.1')
+        expect(thread).to have_attributes(role: 'user', team_code: 'T02QQ7JJ1', channel_code: 'C0BJQ3JHSDA',
+                                          ts_code: '1.1')
+        expect(SlackAppMentionJob).to have_received(:perform_now).with(workspace, thread)
+        expect(slack_client).to have_received(:conversations_replies).with(channel: 'C0BJQ3JHSDA', ts: '1.1')
+      end
+
+      context 'when no answer comes' do
+        let(:replies) { [{ 'ts' => '1.1' }] }
+
+        before { stub_const('SmokeTestJob::REPLY_WAIT', 0.seconds) }
+
+        it 'logs a failure' do
+          expect_log(:error, 'Smoke test failed', openai: 'ok', slack: 'ok', reply: 'no reply')
+          described_class.perform_now(workspace, 'abcdef1')
+        end
+      end
+
+      it 'logs a failure when the post fails' do
+        allow(slack_client).to receive(:chat_postMessage).and_raise(Slack::Web::Api::Errors::NotInChannel, 'not_in_channel')
+        expect_log(:error, 'Smoke test failed', openai: 'ok', slack: 'ok', reply: 'Slack::Web::Api::Errors::NotInChannel')
+        described_class.perform_now(workspace, 'abcdef1')
+      end
+    end
+
+    it 'posts nothing in other workspaces' do
+      allow(slack_client).to receive(:chat_postMessage)
+      described_class.perform_now(workspace, 'abcdef1')
+      expect(slack_client).not_to have_received(:chat_postMessage)
+    end
+
     it 'waits while the worker still runs another commit' do
       expect { described_class.perform_now(workspace, '1234567') }
         .to have_enqueued_job(described_class).with(workspace, '1234567')

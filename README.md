@@ -57,7 +57,11 @@ listed in `HealthCheck::REQUIRED_ENV`.
 ## Smoke test
 
 When the web service boots, the worker calls OpenAI and Slack with the
-credentials of each workspace that has an OpenAI key. It posts nothing to Slack.
+credentials of each workspace that has an OpenAI key. In one channel of one
+workspace (`SmokeTestJob::REPLY_TEST_CHANNEL`), it also posts a question and
+checks that the production jobs answer it in the thread; Slack does not send
+the app its own mentions, so this covers everything but that delivery. It posts
+nothing in other workspaces.
 Look for `Smoke test passed` or `Smoke test failed` in Sentry logs or in the
 worker's Render logs.
 
