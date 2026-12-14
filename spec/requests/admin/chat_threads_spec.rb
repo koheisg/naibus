@@ -52,5 +52,12 @@ RSpec.describe 'Admin::ChatThreads', type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('Example Team')
     end
+
+    it 'opens a thread whose Slack ts contains a dot' do
+      get admin_chat_thread_path(create(:chat_thread, message_code: 'ts-1702.0001'))
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('ts-1702.0001')
+    end
   end
 end

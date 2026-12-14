@@ -8,5 +8,8 @@ FactoryBot.define do
     role { :user }
     sequence(:team_code) { |n| "team_code_#{n}" }
     sequence(:channel_code) { |n| "channel_code_#{n}" }
+
+    trait(:user) { role { :user } }
+    trait(:assistant) { role { :assistant } }
   end
 end

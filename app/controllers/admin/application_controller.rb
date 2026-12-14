@@ -29,7 +29,7 @@ module Admin
 
       @current_admin_passkey =
         if session[:admin_passkey_id]
-          AdminPasskey.find_by(id: session[:admin_passkey_id])
+          AdminPasskey.find_by_id(session[:admin_passkey_id])
         end
     end
 

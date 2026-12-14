@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 class HealthController < ActionController::API
-  # For Render's Health Check Path. Checks configuration only: Render restarts
-  # instances that keep failing, which would not fix a database outage.
+  # For the warmer and for checking the configuration. It does not touch
+  # DynamoDB or SQS, so that it stays cheap.
   def show
     missing_env = HealthCheck.missing_env
     render_health(missing_env.empty?, missing_env:)
@@ -12,9 +12,9 @@ class HealthController < ActionController::API
   def details
     missing_env = HealthCheck.missing_env
     dependencies = HealthCheck.dependencies
-    worker_processes = HealthCheck.worker_processes if dependencies[:database]
+    queued_jobs = HealthCheck.queued_jobs if dependencies[:queue]
     render_health(missing_env.empty? && dependencies.values.all?,
-                  missing_env:, dependencies:, worker_processes:)
+                  missing_env:, dependencies:, queued_jobs:)
   end
 
   private

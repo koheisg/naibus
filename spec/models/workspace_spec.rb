@@ -3,18 +3,27 @@
 require 'rails_helper'
 
 RSpec.describe Workspace, type: :model do
-  describe '.open_ai_models' do
-    # Rows saved with the retired gpt-5-nano (0) and gpt-5-mini (1) must read
-    # as their successors, so the stored indexes must not change.
-    it 'keeps the stored indexes of the retired models' do
-      expect(described_class.open_ai_models).to eq('gpt-6-luna' => 0, 'gpt-6.1-terra' => 1)
+  describe '#open_ai_model' do
+    it 'defaults to gpt-6-luna' do
+      expect(create(:workspace).reload.open_ai_model).to eq('gpt-6-luna')
     end
 
-    it 'reads a row saved with the old gpt-5-mini index as gpt-6.1-terra' do
-      workspace = create(:workspace)
-      workspace.update_column(:open_ai_model, 1)
-      expect(workspace.reload.open_ai_model).to eq('gpt-6.1-terra')
+    it 'rejects a model OpenAI no longer serves' do
+      expect(build(:workspace, open_ai_model: 'gpt-5-nano')).to be_invalid
     end
+  end
+
+  it 'keeps one workspace per Slack team' do
+    workspace = create(:workspace)
+
+    expect { create(:workspace, workspace_code: workspace.workspace_code) }
+      .to raise_error(Dynamoid::Errors::RecordNotUnique)
+  end
+
+  it 'is found again from an ActiveJob argument' do
+    workspace = create(:workspace)
+
+    expect(GlobalID::Locator.locate(workspace.to_global_id)).to have_attributes(workspace_code: workspace.workspace_code)
   end
 
   describe '#display_name' do

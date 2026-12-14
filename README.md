@@ -1,81 +1,76 @@
-# README
+# naibus
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+A Slack bot that answers mentions with OpenAI. It runs on AWS Lambda; the
+functions, tables and queue are defined in forward-cc/infra
+(`aws/forward-cc.dev/naibus-*.tf`).
 
-Things you may want to cover:
+- `naibus-web` answers Slack and the web pages behind API Gateway v2
+  (`lib/lambda_handler.rb`).
+- `naibus-jobs` runs the jobs that SQS delivers (`lib/lambda_job_handler.rb`).
+- The data is in DynamoDB, through Dynamoid (`config/initializers/dynamoid.rb`).
 
-* Ruby version
+Both functions run the image built from `Dockerfile`. A push to `main` builds
+it, updates both functions and enqueues the smoke test (the `deploy` job in
+`.github/workflows/ci.yml`). The job needs the repository secret
+`AWS_OIDC_ROLE_ARN`, set to the ARN of `github-actions-naibus-deploy-role`.
 
-* System dependencies
+## Development
 
-* Configuration
-
-* Database creation
-
-* Database initialization
-
-* How to run the test suite
-
-* Services (job queues, cache servers, search engines, etc.)
-
-* Deployment instructions
-
-* ...
+`bin/dev` starts the web server, Tailwind and DynamoDB Local (on port 8001,
+with Docker). Tables are created on first save. Jobs run in the web process.
 
 ## Slack
 
-Set `SLACK_SIGNING_SECRET` on the web service to the app's Signing Secret
+Set `SLACK_SIGNING_SECRET` to the app's Signing Secret
 (Slack app settings > Basic Information > App Credentials). Requests to
 `/slack/endpoint` without a valid Slack signature get a 401. If the variable is
 missing, every request to that endpoint fails with a 500.
 
-Set `SLACK_REDIRECT_URI` on the web service to
+Set `SLACK_REDIRECT_URI` to
 `https://<host>/slack/auth/callback`. The same URL must be registered in the
 Slack app settings under OAuth & Permissions > Redirect URLs.
 
 ## Background jobs
 
-Jobs run on Solid Queue, which keeps them in the application's PostgreSQL
-database. The worker service runs `bin/jobs`; locally, `bin/dev` starts it with
-the web server. Failed jobs are retried 5 times over about 6 minutes (see
-`ApplicationJob`). Signed-in admins can see the queues and failed jobs at
-`/admin/jobs`.
+Jobs go to the SQS queue `naibus-jobs`, and `naibus-jobs` runs them one at a
+time. Failed jobs are retried 5 times over about 6 minutes (see
+`ApplicationJob`). A job that crashes the function three times moves to
+`naibus-jobs-dlq`, which raises a CloudWatch alarm.
 
 ## Health checks
 
-- `/healthz` returns 503 when a required environment variable is missing. Set it
-  as the web service's Health Check Path on Render, so that a misconfigured
-  deploy is cancelled and the previous version keeps running.
-- `/healthz/details` also checks the database and the Solid Queue workers. Do
-  not use it as the Health Check Path: Render restarts instances that keep
-  failing.
+- `/healthz` returns 503 when a required environment variable is missing. The
+  warmer calls it every 5 minutes to keep `naibus-web` loaded.
+- `/healthz/details` also checks DynamoDB and the queue, and reports how many
+  jobs are waiting.
 
 Both are public and return only names and counts. The required variables are
 listed in `HealthCheck::REQUIRED_ENV`.
 
 ## Smoke test
 
-When the web service boots, the worker calls OpenAI and Slack with the
-credentials of each workspace that has an OpenAI key. In one channel of one
-workspace (`SmokeTestJob::REPLY_TEST_CHANNEL`), it also posts a question and
-checks that the production jobs answer it in the thread; Slack does not send
-the app its own mentions, so this covers everything but that delivery. It posts
-nothing in other workspaces.
+After each deploy, `naibus-jobs` calls OpenAI and Slack with the credentials of
+each workspace that has an OpenAI key. In one channel of one workspace
+(`SmokeTestJob::REPLY_TEST_CHANNEL`), it also posts a question and checks that
+the production jobs answer it in the thread; Slack does not send the app its
+own mentions, so this covers everything but that delivery. It posts nothing in
+other workspaces.
 Look for `Smoke test passed` or `Smoke test failed` in Sentry logs or in the
-worker's Render logs.
+`/aws/lambda/naibus-jobs` CloudWatch logs.
 
-To run it now, without a deploy, start a one-off job on the web service:
+To run it now, without a deploy, invoke the function:
 
 ```sh
-render jobs create srv-cf58f9ha6gdq37mkhfag --start-command "bin/rails smoke_test:run"
+aws lambda invoke --function-name naibus-jobs --cli-binary-format raw-in-base64-out \
+  --payload '{"smoke_test":"<commit>"}' /dev/null
 ```
 
-It prints how many workspaces passed and exits with status 1 if any failed.
+`<commit>` must be the first 7 characters of the deployed commit.
 
 ## Tests
 
-`bundle exec rspec` runs every spec. The system specs in `spec/system` drive
+`bundle exec rspec` runs every spec against DynamoDB Local on port 8001
+(`DYNAMODB_ENDPOINT` changes it). The system specs in `spec/system` drive
 headless Chrome, so Chrome and chromedriver must be installed; set `CHROME_BIN`
 if Chrome is not on the default path. They sign in with Chrome's virtual
 authenticator, and fail on any browser console error, so they catch a broken
@@ -87,22 +82,9 @@ Sentry captures unhandled Rails errors, and jobs that still fail after their
 retries, in production.
 
 1. Create a Ruby on Rails project in Sentry.
-2. Set `SENTRY_DSN` to the project's DSN. On Render, add it to every web and
-   worker service that runs this application.
+2. Store the project's DSN in SSM as `/naibus/sentry_dsn`; forward-cc/infra
+   passes it to both functions as `SENTRY_DSN`.
 3. Deploy the application.
-
-Render services can be configured through the Render API:
-
-```sh
-export RENDER_API_KEY='rnd_...'
-bin/setup-render-sentry \
-  --service-id srv-abc123 \
-  --service-id srv-def456
-```
-
-Create the API key in Render's account settings. Find each service ID in its
-Render dashboard URL. The command prompts for the Sentry DSN without echoing
-it. Run `bin/setup-render-sentry --help` for non-interactive and dry-run usage.
 
 Optional environment variables:
 

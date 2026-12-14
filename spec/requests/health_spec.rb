@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Health', type: :request do
-  let(:env) { HealthCheck::REQUIRED_ENV.index_with { 'secret-value' }.merge('RENDER_GIT_COMMIT' => 'abcdef1234567') }
+  let(:env) { HealthCheck::REQUIRED_ENV.index_with { 'secret-value' }.merge('GIT_COMMIT' => 'abcdef1234567') }
   let(:json) { response.parsed_body }
 
   around do |example|
@@ -35,8 +35,9 @@ RSpec.describe 'Health', type: :request do
       end
     end
 
-    it 'does not depend on the database' do
-      allow(ActiveRecord::Base).to receive(:connection).and_raise(ActiveRecord::ConnectionNotEstablished)
+    it 'does not depend on DynamoDB or SQS' do
+      allow(Dynamoid).to receive(:adapter).and_raise(Seahorse::Client::NetworkingError, StandardError.new('down'))
+      allow(HealthCheck).to receive(:queued_jobs).and_raise(Seahorse::Client::NetworkingError, StandardError.new('down'))
 
       get '/healthz'
 
@@ -45,47 +46,36 @@ RSpec.describe 'Health', type: :request do
   end
 
   describe 'GET /healthz/details' do
-    def register_worker(heartbeat_at)
-      SolidQueue::Process.create!(kind: 'Worker', name: "worker-#{SecureRandom.hex(4)}", pid: 1,
-                                  hostname: 'test', last_heartbeat_at: heartbeat_at)
-    end
-
-    before { 2.times { register_worker(Time.current) } }
+    before { allow(HealthCheck).to receive(:queued_jobs).and_return(2) }
 
     it 'returns 200 when every dependency works' do
       get '/healthz/details'
 
       expect(response).to have_http_status(:ok)
-      expect(json).to include('dependencies' => { 'database' => true, 'worker' => true },
-                              'worker_processes' => 2)
+      expect(json).to include('dependencies' => { 'database' => true, 'queue' => true }, 'queued_jobs' => 2)
     end
 
-    context 'when no worker has a recent heartbeat' do
-      before do
-        SolidQueue::Process.delete_all
-        register_worker(1.hour.ago)
-      end
-
-      it 'returns 503' do
-        get '/healthz/details'
-
-        expect(response).to have_http_status(:service_unavailable)
-        expect(json['dependencies']).to include('database' => true, 'worker' => false)
-        expect(json['worker_processes']).to eq(0)
-      end
-    end
-
-    it 'returns 503 without the error message when the database is down' do
-      allow(ActiveRecord::Base).to receive(:connection)
-        .and_raise(ActiveRecord::ConnectionNotEstablished, 'postgres://secret-host')
-      allow(HealthCheck).to receive(:worker_processes)
-        .and_raise(ActiveRecord::ConnectionNotEstablished, 'postgres://secret-host')
+    it 'returns 503 without the error message when DynamoDB is down' do
+      allow(Dynamoid.adapter.client).to receive(:describe_table)
+        .and_raise(Seahorse::Client::NetworkingError, StandardError.new('https://secret-host'))
 
       get '/healthz/details'
 
       expect(response).to have_http_status(:service_unavailable)
-      expect(json['dependencies']).to include('database' => false, 'worker' => false)
+      expect(json['dependencies']).to include('database' => false, 'queue' => true)
       expect(response.body).not_to include('secret-host')
+    end
+
+    it 'returns 503 without the error message when SQS is down' do
+      allow(HealthCheck).to receive(:queued_jobs)
+        .and_raise(Seahorse::Client::NetworkingError, StandardError.new('https://secret-queue'))
+
+      get '/healthz/details'
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(json['dependencies']).to include('database' => true, 'queue' => false)
+      expect(json['queued_jobs']).to be_nil
+      expect(response.body).not_to include('secret-queue')
     end
   end
 end

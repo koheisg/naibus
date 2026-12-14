@@ -6,12 +6,8 @@ require 'rails'
 # Pick the frameworks you want:
 require 'active_model/railtie'
 require 'active_job/railtie'
-require 'active_record/railtie'
-require 'active_storage/engine'
 require 'action_controller/railtie'
 require 'action_mailer/railtie'
-require 'action_mailbox/engine'
-require 'action_text/engine'
 require 'action_view/railtie'
 require 'action_cable/engine'
 
@@ -35,9 +31,6 @@ module Naibus
     # Don't generate system test files.
     config.generators.system_tests = nil
 
-    # Mission Control (the job console under /admin/jobs) uses the admin
-    # passkey session instead of its own Basic auth.
-    config.mission_control.jobs.base_controller_class = 'Admin::ApplicationController'
-    config.mission_control.jobs.http_basic_auth_enabled = false
+    config.action_dispatch.rescue_responses['Dynamoid::Errors::RecordNotFound'] = :not_found
   end
 end

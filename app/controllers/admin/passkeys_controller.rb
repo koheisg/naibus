@@ -3,7 +3,7 @@
 module Admin
   class PasskeysController < ApplicationController
     def index
-      @passkeys = AdminPasskey.order(:created_at)
+      @passkeys = AdminPasskey.oldest_first
     end
 
     def new; end
@@ -12,7 +12,7 @@ module Admin
     def options
       options = AdminPasskey.relying_party.options_for_registration(
         user: AdminPasskey.user_entity,
-        exclude: AdminPasskey.pluck(:credential_id),
+        exclude: AdminPasskey.credential_ids,
         authenticator_selection: { resident_key: 'preferred', user_verification: 'preferred' }
       )
       store_webauthn_challenge(options.challenge)
@@ -38,7 +38,7 @@ module Admin
       )
       sign_in_admin!(passkey)
       render json: { redirect_to: admin_passkeys_path }
-    rescue WebAuthn::Error, ActiveRecord::RecordInvalid => e
+    rescue WebAuthn::Error, Dynamoid::Errors::DocumentNotValid, Dynamoid::Errors::RecordNotUnique => e
       render json: { error: e.message }, status: :unprocessable_entity
     end
 

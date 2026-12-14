@@ -6,7 +6,7 @@ module Admin
 
     # GET /admin/workspaces
     def index
-      @workspaces = Workspace.order(:id)
+      @workspaces = Workspace.all.sort_by(&:workspace_code)
       # Lazily backfill names for workspaces connected before names
       # were tracked. Failures leave the name blank (the code is shown
       # instead) and never break the page.
@@ -18,7 +18,7 @@ module Admin
 
     # PATCH/PUT /admin/workspaces/1
     def update
-      if @workspace.update(workspace_params)
+      if @workspace.update_attributes(workspace_params.to_h)
         redirect_to admin_workspaces_url, notice: 'Workspace was successfully updated.'
       else
         render :edit, status: :unprocessable_entity

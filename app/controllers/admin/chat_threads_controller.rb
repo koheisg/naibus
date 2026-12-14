@@ -6,11 +6,11 @@ module Admin
 
     # GET /admin/chat_threads or /admin/chat_threads.json
     def index
-      set_page_and_extract_portion_from(
-        ChatThread.includes(:workspace).order(id: :desc)
-      )
-      # Backfill missing names once per workspace, not once per thread.
-      @page.records.filter_map(&:workspace).uniq.each(&:ensure_name)
+      @page = Page.new(ChatThread.newest_first, params[:page])
+      # Load and backfill each workspace once, not once per thread.
+      workspaces = @page.records.map(&:team_code).uniq.filter_map { Workspace.find_by_id(_1) }.index_by(&:id)
+      workspaces.each_value(&:ensure_name)
+      @page.records.each { |thread| thread.workspace = workspaces[thread.team_code] }
     end
 
     # GET /admin/chat_threads/1 or /admin/chat_threads/1.json
@@ -28,7 +28,7 @@ module Admin
 
     # POST /admin/chat_threads or /admin/chat_threads.json
     def create
-      @chat_thread = ChatThread.new(chat_thread_params)
+      @chat_thread = ChatThread.new(chat_thread_params.to_h)
 
       respond_to do |format|
         if @chat_thread.save
@@ -46,7 +46,7 @@ module Admin
     # PATCH/PUT /admin/chat_threads/1 or /admin/chat_threads/1.json
     def update
       respond_to do |format|
-        if @chat_thread.update(chat_thread_params)
+        if @chat_thread.update_attributes(chat_thread_params.except(:message_code, :role).to_h)
           format.html do
             redirect_to admin_chat_thread_url(@chat_thread), notice: 'Chat thread was successfully updated.'
           end
@@ -69,6 +69,23 @@ module Admin
     end
 
     private
+
+    # DynamoDB cannot sort a table, so the threads are sorted in memory and
+    # cut into pages here. There are few enough of them for that.
+    class Page
+      SIZE = 15
+
+      attr_reader :records
+
+      def initialize(all, param)
+        @number = [param.to_i, 1].max
+        @records = all.slice((@number - 1) * SIZE, SIZE) || []
+        @last = all.size <= @number * SIZE
+      end
+
+      def last? = @last
+      def next_param = @number + 1
+    end
 
     # Use callbacks to share common setup or constraints between actions.
     def set_chat_thread

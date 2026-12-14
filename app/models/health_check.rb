@@ -4,7 +4,8 @@
 # contains only names and counts, never configuration values or error messages.
 class HealthCheck
   REQUIRED_ENV = %w[
-    DATABASE_URL
+    DYNAMODB_TABLE_PREFIX
+    SQS_QUEUE_URL
     SLACK_CLIENT_ID
     SLACK_CLIENT_SECRET
     SLACK_REDIRECT_URI
@@ -15,28 +16,31 @@ class HealthCheck
     REQUIRED_ENV.select { |name| ENV[name].blank? }
   end
 
+  # The deploy workflow bakes the commit into the image.
   def self.commit
-    ENV['RENDER_GIT_COMMIT'].presence&.first(7)
+    ENV['GIT_COMMIT'].presence&.first(7)
   end
 
   # Each value is true when the dependency works.
   def self.dependencies
     {
-      database: check(:database) { ActiveRecord::Base.connection.select_value('SELECT 1') == 1 },
-      worker: check(:worker) { worker_processes.positive? }
+      database: check(:database) { Dynamoid.adapter.client.describe_table(table_name: Workspace.table_name).table },
+      queue: check(:queue) { queued_jobs }
     }
   end
 
-  # Solid Queue workers record a heartbeat in the database. Count those that
-  # are still alive; stopped ones are pruned only after a while.
-  def self.worker_processes
-    SolidQueue::Process.where(kind: 'Worker')
-                       .where(last_heartbeat_at: SolidQueue.process_alive_threshold.ago..)
-                       .count
+  # Jobs waiting in the queue. naibus-jobs takes them as they arrive, so a
+  # growing number means it is failing.
+  def self.queued_jobs
+    Aws::ActiveJob::SQS.config.client
+                       .get_queue_attributes(queue_url: ENV.fetch('SQS_QUEUE_URL'),
+                                             attribute_names: ['ApproximateNumberOfMessages'])
+                       .attributes['ApproximateNumberOfMessages'].to_i
   end
 
   def self.check(name)
     yield
+    true
   rescue StandardError => e
     Rails.logger.error("Health check failed: #{name}: #{e.class}")
     false

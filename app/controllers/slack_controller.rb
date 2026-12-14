@@ -8,18 +8,18 @@ class SlackController < ApplicationController
     if params[:type] == 'url_verification'
       render json: { challenge: params[:challenge] }, status: 200
     elsif params.dig('event', 'type') == 'app_mention'
-      workspace = Workspace.find_by!(workspace_code: params[:team_id])
-      thread = ChatThread.new(message_code: params[:event][:client_msg_id],
+      workspace = Workspace.find(params[:team_id])
+      thread = ChatThread.new(message_code: params[:event][:client_msg_id] || "ts-#{params['event']['ts']}",
                               role: :user,
                               team_code: params[:team_id],
                               channel_code: params.dig('event', 'channel'),
                               ts_code: params['event']['thread_ts'] || params['event']['ts'],
                               message: params['event']['text'].gsub(/<@.*?>/, ''))
-      SlackAppMentionJob.perform_later(workspace, thread) if thread.save
+      SlackAppMentionJob.perform_later(workspace, thread) if save_once(thread)
       render json: '', status: 200
     elsif params.dig('event', 'type') == 'reaction_added' && params.dig('event', 'reaction') == 'naibus'
       team_id = params.dig('authorizations', 0, 'team_id') || params[:team_id]
-      workspace = Workspace.find_by!(workspace_code: team_id)
+      workspace = Workspace.find(team_id)
       SlackRetriveConversationJob.perform_later(workspace,
                                                 params['event']['item']['channel'],
                                                 params['event']['item']['ts'])
@@ -45,18 +45,16 @@ class SlackController < ApplicationController
     if res['ok']
       access_token = res['access_token']
       workspace_id = res['team']['id']
-      workspace = Workspace.find_by(workspace_code: workspace_id)
+      workspace = Workspace.find_by_id(workspace_id)
       if workspace
-        workspace.update!(access_token:)
+        workspace.update_attributes!(access_token:)
       else
         workspace = Workspace.create!(workspace_code: workspace_id,
                                       access_token:)
       end
       workspace.fetch_name_from_slack
-      session[:user_id] = User.find_or_create_by!(
-        workspace_id: workspace.id,
-        slack_user_id: res['authed_user']['id']
-      ).id
+      user = { workspace_code: workspace.workspace_code, slack_user_id: res['authed_user']['id'] }
+      User.where(user).first || User.create!(user)
       session[:workspace_id] = workspace.id
       redirect_to edit_workspace_path
     else
@@ -66,6 +64,14 @@ class SlackController < ApplicationController
   end
 
   private
+
+  # Slack retries an event it thinks was not received. The key of the user's
+  # message makes the second save fail, so the event is answered once.
+  def save_once(thread)
+    thread.save
+  rescue Dynamoid::Errors::RecordNotUnique
+    false
+  end
 
   # Rejects requests that were not signed by Slack.
   # https://api.slack.com/authentication/verifying-requests-from-slack

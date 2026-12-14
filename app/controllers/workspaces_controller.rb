@@ -8,7 +8,7 @@ class WorkspacesController < ApplicationController
   def show; end
 
   def update
-    if current_workspace.update(workspace_params)
+    if current_workspace.update_attributes(workspace_params.to_h)
       redirect_to workspace_path
     else
       render :show

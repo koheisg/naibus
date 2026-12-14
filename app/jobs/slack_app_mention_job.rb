@@ -9,8 +9,7 @@ class SlackAppMentionJob < ApplicationJob
     messages = [{ role: :system,
                   content: format(system_message, current_time:) }]
 
-    thread_messages = ChatThread.where(ts_code: thread.ts_code)
-                                .order(:created_at)
+    thread_messages = ChatThread.in_thread(thread.ts_code)
                                 .map { { role: _1.role.to_s, content: _1.message } }
 
     messages += thread_messages
@@ -19,14 +18,14 @@ class SlackAppMentionJob < ApplicationJob
 
     return unless assistant_message
 
-    response_thread = ChatThread.create_or_find_by(message_code: thread.message_code, role: :assistant) do |record|
-      record.team_code = thread.team_code
-      record.channel_code = thread.channel_code
-      record.ts_code = thread.ts_code
-      record.message = assistant_message
-    end
-
-    SlackResponseJob.perform_later(workspace, response_thread) if response_thread.previously_new_record?
+    response_thread = ChatThread.new(message_code: thread.message_code, role: :assistant,
+                                     team_code: thread.team_code, channel_code: thread.channel_code,
+                                     ts_code: thread.ts_code, message: assistant_message)
+    # A retried job finds the answer already saved and does not post it again.
+    response_thread.save!
+    SlackResponseJob.perform_later(workspace, response_thread)
+  rescue Dynamoid::Errors::RecordNotUnique
+    nil
   end
 
   private

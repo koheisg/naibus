@@ -5,18 +5,17 @@ git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
 ruby file: '.ruby-version'
 
+gem 'apigatewayv2_rack'
+gem 'aws-activejob-sqs'
 gem 'bootsnap', require: false
-gem 'geared_pagination'
+gem 'dynamoid'
 gem 'importmap-rails'
 gem 'jbuilder'
-gem 'pg'
-gem 'mission_control-jobs'
 gem 'puma'
 gem 'rails', '~> 8.1.4'
 gem 'ruby-openai'
 gem 'sentry-rails', '~> 7.3.0'
 gem 'slack-ruby-client'
-gem 'solid_queue'
 gem 'sprockets-rails'
 gem 'stimulus-rails'
 gem 'tailwindcss-rails', '~> 4.7'

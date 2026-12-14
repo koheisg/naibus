@@ -5,7 +5,7 @@ module Admin
     class MentionJobsController < Admin::ApplicationController
       def create
         chat_thread = ChatThread.find(params[:chat_thread_id])
-        workspace = Workspace.find_by!(workspace_code: chat_thread.team_code)
+        workspace = Workspace.find(chat_thread.team_code)
 
         SlackAppMentionJob.perform_later(workspace, chat_thread)
 

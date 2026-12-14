@@ -1,0 +1,29 @@
+# frozen_string_literal: true
+
+# Entry point of naibus-jobs on AWS Lambda. forward-cc/infra
+# (naibus-lambda.tf) sets the function's command to
+#   ["lib/lambda_job_handler.LambdaJobHandler.invoke"]
+#
+# SQS delivers jobs here one at a time. The deploy workflow also invokes the
+# function directly with { "smoke_test": "<commit>" } to enqueue the smoke
+# test. Rails loads on the first invocation, as in lib/lambda_handler.rb.
+
+ENV['RAILS_ENV'] ||= 'production'
+
+require_relative '../config/boot'
+
+class LambdaJobHandler
+  def self.invoke(event:, context:)
+    @loaded ||= begin
+      require_relative '../config/environment'
+      require 'aws/active_job/sqs/lambda_handler'
+      true
+    end
+
+    if event.key?('smoke_test')
+      SmokeTestJob.enqueue_all(event['smoke_test'])
+    else
+      Aws::ActiveJob::SQS::LambdaHandler.job_handler(event:, context:)
+    end
+  end
+end

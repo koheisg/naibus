@@ -21,7 +21,7 @@ RSpec.describe 'Admin passkey authentication', type: :request do
   def seed_passkey(client:, nickname: 'Test passkey')
     options = AdminPasskey.relying_party.options_for_registration(
       user: AdminPasskey.user_entity,
-      exclude: AdminPasskey.pluck(:credential_id),
+      exclude: AdminPasskey.credential_ids,
       authenticator_selection: { resident_key: 'preferred', user_verification: 'preferred' }
     )
     credential = client.create(challenge: options.challenge)
@@ -43,7 +43,7 @@ RSpec.describe 'Admin passkey authentication', type: :request do
     credential = client.create(challenge: challenge)
     post admin_passkeys_path, params: { credential: credential, nickname: nickname }, as: :json
     expect(response).to have_http_status(:ok)
-    AdminPasskey.find_by!(credential_id: credential.fetch('id'))
+    AdminPasskey.find(credential.fetch('id'))
   end
 
   def log_in_with_passkey(client:)
@@ -59,12 +59,6 @@ RSpec.describe 'Admin passkey authentication', type: :request do
     it 'redirects admin pages to the login page' do
       get admin_chat_threads_path
       expect(response).to redirect_to(admin_login_path)
-    end
-
-    it 'does not expose the job console' do
-      # The mount is behind a route constraint, so without an admin
-      # session the route does not match at all.
-      expect { get '/admin/jobs' }.to raise_error(ActionController::RoutingError)
     end
   end
 
@@ -145,14 +139,6 @@ RSpec.describe 'Admin passkey authentication', type: :request do
       expect do
         register_passkey(client: second_client, nickname: 'Second passkey')
       end.to change(AdminPasskey, :count).by(1)
-    end
-
-    it 'shows the job console' do
-      get '/admin/jobs'
-      follow_redirect! while response.redirect?
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include('Queues')
     end
 
     it 'does not allow deleting the last passkey' do

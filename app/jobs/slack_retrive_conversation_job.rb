@@ -15,10 +15,10 @@ class SlackRetriveConversationJob < ApplicationJob
 
     message_item = item['messages'][0]
 
-    thread = ChatThread.find_by(team_code: workspace.workspace_code, ts_code: ts)
+    thread = ChatThread.find_in_thread(workspace.workspace_code, ts)
 
     if thread.blank?
-      thread = ChatThread.new(message_code: message_item[:client_msg_id],
+      thread = ChatThread.new(message_code: message_item[:client_msg_id] || "ts-#{ts}",
                               role: :user,
                               team_code: workspace.workspace_code,
                               channel_code:,

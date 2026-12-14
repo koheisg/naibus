@@ -11,7 +11,7 @@ module AdminPasskeyHelper
                                       authenticator: WebAuthn::FakeAuthenticator.new)
     options = AdminPasskey.relying_party.options_for_registration(
       user: AdminPasskey.user_entity,
-      exclude: AdminPasskey.pluck(:credential_id),
+      exclude: AdminPasskey.credential_ids,
       authenticator_selection: { resident_key: 'preferred', user_verification: 'preferred' }
     )
     credential = client.create(challenge: options.challenge)

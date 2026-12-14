@@ -2,13 +2,6 @@
 
 Rails.application.routes.draw do
   namespace :admin do
-    # The job console is gated by the admin passkey session (see
-    # AdminAuthenticationConstraint); without a session the route does
-    # not match and returns 404.
-    constraints(AdminAuthenticationConstraint.new) do
-      mount MissionControl::Jobs::Engine => '/jobs'
-    end
-
     get 'login', to: 'sessions#new', as: :login
     post 'session/options', to: 'sessions#options', as: :session_options
     post 'session', to: 'sessions#create', as: :session
@@ -19,7 +12,8 @@ Rails.application.routes.draw do
     end
 
     resources :workspaces, only: %i[index edit update]
-    resources :chat_threads do
+    # The id is "<role>:<message_code>", and Slack-made codes contain dots.
+    resources :chat_threads, constraints: { id: %r{[^/]+} } do
       resources :mention_jobs, module: :chat_threads, only: [:create]
       resources :response_jobs, module: :chat_threads, only: [:create]
     end

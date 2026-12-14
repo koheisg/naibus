@@ -15,14 +15,10 @@ RSpec.describe AdminPasskey, type: :model do
     expect(build(:admin_passkey, public_key: nil)).to be_invalid
   end
 
-  it 'does not allow duplicate credential_ids' do
+  it 'does not overwrite a passkey with the same credential_id' do
     passkey = create(:admin_passkey)
-    expect(build(:admin_passkey, credential_id: passkey.credential_id)).to be_invalid
-  end
 
-  it 'enforces credential_id uniqueness at the database level' do
-    passkey = create(:admin_passkey)
-    duplicate = build(:admin_passkey, credential_id: passkey.credential_id)
-    expect { duplicate.save(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
+    expect { create(:admin_passkey, credential_id: passkey.credential_id) }
+      .to raise_error(Dynamoid::Errors::RecordNotUnique)
   end
 end

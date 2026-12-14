@@ -3,13 +3,11 @@
 # Checks that a deployed version can reach OpenAI and Slack with a workspace's
 # own credentials. The result goes to Sentry logs. Only in the reply test
 # channel does it post to Slack, to check the reply path end to end.
-# The web process enqueues it on boot, so it also covers web, the queue and worker.
+# The deploy workflow enqueues it, so it also covers the queue and naibus-jobs.
 class SmokeTestJob < ApplicationJob
-  # The web and the worker deploy separately. Wait until the worker runs the
-  # same commit, so that the result describes the new version of both.
+  # naibus-web and naibus-jobs are updated one after the other. Wait until the
+  # job runs the new commit, so that the result describes the new version.
   class WorkerNotUpdated < StandardError; end
-
-  DUPLICATE_WINDOW = 10.minutes
 
   # naibus posts here on every deploy, and the production jobs answer the post
   # with OpenAI in its thread. Slack sends no app_mention for the app's own
@@ -23,29 +21,11 @@ class SmokeTestJob < ApplicationJob
                         expected: job.arguments.last, worker: HealthCheck.commit.to_s)
   end
 
-  # Never raises: the test must not stop the web process from booting.
-  def self.enqueue_on_boot
-    commit = HealthCheck.commit
-    return if commit.blank? || HealthCheck.missing_env.any?
-
-    workspaces = Workspace.where.not(open_ai_access_token: [nil, '']).to_a
-    return if workspaces.empty? || !first_boot?(commit)
-
-    workspaces.each { |workspace| perform_later(workspace, commit) }
-  rescue StandardError => e
-    Rails.logger.error("Failed to enqueue the smoke test: #{e.class}: #{e.message}")
-    Sentry.logger.error('Failed to enqueue the smoke test', reason: e.class.name)
+  # The deploy workflow invokes naibus-jobs once with the new commit, and
+  # lib/lambda_job_handler.rb calls this.
+  def self.enqueue_all(commit)
+    Workspace.with_open_ai_key.each { |workspace| perform_later(workspace, commit) }
   end
-
-  # Limits a web process that keeps restarting to one test per window. Solid
-  # Queue keeps finished jobs for a day, so the jobs table tells whether a
-  # test for this commit was enqueued recently.
-  def self.first_boot?(commit)
-    !SolidQueue::Job.where(class_name: name, created_at: DUPLICATE_WINDOW.ago..)
-                    .where('arguments LIKE ?', "%#{commit}%")
-                    .exists?
-  end
-  private_class_method :first_boot?
 
   # Returns whether every check passed. bin/rails smoke_test:run calls it
   # directly to test on demand.
@@ -60,7 +40,7 @@ class SmokeTestJob < ApplicationJob
     passed = results.values.all?('ok')
     message = passed ? 'Smoke test passed' : 'Smoke test failed'
 
-    # Render keeps the stdout log too, so the result can be read there.
+    # CloudWatch Logs keeps the stdout log too, so the result can be read there.
     Rails.logger.public_send(passed ? :info : :error,
                              "#{message} #{attributes.map { |key, value| "#{key}=#{value}" }.join(' ')}")
     Sentry.logger.public_send(passed ? :info : :error, message, **attributes)

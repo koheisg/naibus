@@ -8,12 +8,12 @@ module Admin
 
     # POST /admin/session/options (JSON)
     def options
-      if AdminPasskey.none?
+      if AdminPasskey.count.zero?
         return render json: { error: 'パスキーが登録されていません' }, status: :not_found
       end
 
       options = AdminPasskey.relying_party.options_for_authentication(
-        allow: AdminPasskey.pluck(:credential_id),
+        allow: AdminPasskey.credential_ids,
         user_verification: 'preferred'
       )
       store_webauthn_challenge(options.challenge)
@@ -25,7 +25,7 @@ module Admin
       challenge = consume_webauthn_challenge
       return render_challenge_error if challenge.nil?
 
-      passkey = AdminPasskey.find_by(credential_id: credential_params['id'])
+      passkey = AdminPasskey.find_by_id(credential_params['id'])
       return render json: { error: '不明なパスキーです' }, status: :unprocessable_entity unless passkey
 
       webauthn_credential = AdminPasskey.relying_party.verify_authentication(
@@ -36,7 +36,7 @@ module Admin
       )
       return render json: { error: '認証に失敗しました' }, status: :unprocessable_entity unless webauthn_credential
 
-      passkey.update!(sign_count: webauthn_credential.sign_count, last_used_at: Time.current)
+      passkey.update_attributes!(sign_count: webauthn_credential.sign_count, last_used_at: Time.current)
       sign_in_admin!(passkey)
       render json: { redirect_to: admin_chat_threads_path }
     rescue WebAuthn::Error => e

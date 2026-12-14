@@ -1,11 +1,32 @@
 # frozen_string_literal: true
 
-class Workspace < ApplicationRecord
-  validates :workspace_code, presence: true, uniqueness: true
+class Workspace
+  include Dynamoid::Document
+  include DynamoidIdentity
+
+  # OpenAI shut down gpt-5-nano and gpt-5-mini on 2026-12-11; these are the
+  # successors OpenAI recommends, in the order the old models were stored.
+  OPEN_AI_MODELS = ['gpt-6-luna', 'gpt-6.1-terra'].freeze
+
+  table name: :workspaces, key: :workspace_code
+  field :access_token
+  field :open_ai_access_token
+  field :system_message
+  field :open_ai_model, :string, default: OPEN_AI_MODELS.first
+  field :name
+
+  validates :workspace_code, presence: true
   validates :access_token, presence: true
-  # Stored as the index. OpenAI shut down gpt-5-nano (0) and gpt-5-mini (1) on
-  # 2026-12-11, so each index now names the successor OpenAI recommends.
-  enum :open_ai_model, ['gpt-6-luna', 'gpt-6.1-terra']
+  validates :open_ai_model, inclusion: { in: OPEN_AI_MODELS }
+
+  # Same shape as the enum this replaced, for the select boxes.
+  def self.open_ai_models
+    OPEN_AI_MODELS.index_by(&:itself)
+  end
+
+  def self.with_open_ai_key
+    all.select { |workspace| workspace.open_ai_access_token.present? }.sort_by(&:workspace_code)
+  end
 
   # Human-readable identifier: the Slack team name when known,
   # otherwise the raw team id (workspace_code).
@@ -20,7 +41,7 @@ class Workspace < ApplicationRecord
   def fetch_name_from_slack
     client = Slack::Web::Client.new(token: access_token, timeout: 3, open_timeout: 3)
     team_name = client.auth_test['team']
-    update!(name: team_name) if team_name.present?
+    update_attributes!(name: team_name) if team_name.present?
     team_name.presence
   rescue StandardError => e
     Rails.logger.warn("Failed to fetch workspace name for #{workspace_code}: #{e.class}: #{e.message}")

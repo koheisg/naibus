@@ -93,7 +93,7 @@ RSpec.describe 'Slack' do
       let(:params) { { event: { type: 'app_mention', text: '@naibus foo bar' }, team_id: 'xxxxx' } }
 
       it 'returns 404' do
-        expect { post_request }.to raise_error(ActiveRecord::RecordNotFound)
+        expect { post_request }.to raise_error(Dynamoid::Errors::RecordNotFound)
       end
     end
 
@@ -109,6 +109,27 @@ RSpec.describe 'Slack' do
                                          .and have_enqueued_job(SlackAppMentionJob)
         expect(response).to have_http_status(200)
         expect(response.body).to eq('')
+      end
+
+      context 'when Slack sends the same event again' do
+        let(:params) do
+          { event: { type: 'app_mention', text: '@naibus foo bar', client_msg_id: 'msg-1', ts: '1.1' },
+            team_id: 'xxxxx' }
+        end
+
+        it 'answers it once' do
+          expect { 2.times { post_request } }.to have_enqueued_job(SlackAppMentionJob).once
+          expect(response).to have_http_status(200)
+        end
+      end
+
+      context 'when the message has no client_msg_id' do
+        let(:params) { { event: { type: 'app_mention', text: '@naibus foo bar', ts: '1.1' }, team_id: 'xxxxx' } }
+
+        it 'keys the message by its ts' do
+          post_request
+          expect(ChatThread.find('user:ts-1.1')).to have_attributes(ts_code: '1.1')
+        end
       end
     end
 
@@ -139,7 +160,7 @@ RSpec.describe 'Slack' do
 
         it 'falls back to the top-level team_id' do
           expect { post_request }.to have_enqueued_job(SlackRetriveConversationJob)
-            .with(Workspace.find_by!(workspace_code: 'xxxxx'), 'channel_code', 'ts_code')
+            .with(Workspace.find('xxxxx'), 'channel_code', 'ts_code')
           expect(response).to have_http_status(200)
         end
       end
@@ -178,7 +199,7 @@ RSpec.describe 'Slack' do
       it 'saves the team name returned by auth.test on the workspace' do
         get '/slack/auth/callback', params: { code: 'code' }
         expect(response).to redirect_to(edit_workspace_path)
-        expect(Workspace.find_by(workspace_code: 'workspace_id').name).to eq('Example Team')
+        expect(Workspace.find('workspace_id').name).to eq('Example Team')
       end
 
       context 'when auth.test fails' do
@@ -189,7 +210,7 @@ RSpec.describe 'Slack' do
         it 'still completes the auth flow without a name' do
           get '/slack/auth/callback', params: { code: 'code' }
           expect(response).to redirect_to(edit_workspace_path)
-          expect(Workspace.find_by(workspace_code: 'workspace_id').name).to be_nil
+          expect(Workspace.find('workspace_id').name).to be_nil
         end
       end
     end

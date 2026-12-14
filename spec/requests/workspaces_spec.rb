@@ -36,7 +36,7 @@ RSpec.describe 'Workspace settings' do
 
       patch workspace_path, params: { workspace: { open_ai_model: 'gpt-6.1-terra' } }
       expect(response).to redirect_to(workspace_path)
-      expect(Workspace.find_by(workspace_code: 'T0ACME').open_ai_model).to eq('gpt-6.1-terra')
+      expect(Workspace.find('T0ACME').open_ai_model).to eq('gpt-6.1-terra')
 
       get workspace_path
       expect(response).to have_http_status(:ok)
