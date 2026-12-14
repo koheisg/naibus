@@ -25,6 +25,27 @@ module ChromeStorageClearFix
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageClearFix)
 
+# When the page changes while Capybara reads an element of the old page,
+# Chrome reports an UnknownError instead of a stale element, and Capybara does
+# not retry it. Report it as stale so that Capybara waits and retries. Only
+# reads are covered: retrying a click could click twice.
+# Tracked upstream in teamcapybara/capybara#2850; remove after it is released.
+module ChromeDetachedNodeFix
+  DETACHED = 'Node with given id does not belong to the document'
+
+  %i[visible_text all_text [] value style tag_name visible? disabled? selected? readonly? multiple?
+     obscured? rect find_xpath find_css].each do |name|
+    define_method(name) do |*args, **options, &block|
+      super(*args, **options, &block)
+    rescue Selenium::WebDriver::Error::UnknownError => e
+      raise unless e.message.include?(DETACHED)
+
+      raise Selenium::WebDriver::Error::StaleElementReferenceError, e.message
+    end
+  end
+end
+Capybara::Selenium::ChromeNode.prepend(ChromeDetachedNodeFix)
+
 module SystemHelper
   # Chrome's virtual authenticator answers navigator.credentials like a
   # real passkey, so the Stimulus controller and the server both run as
