@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, aws]
 
 permissions:
   contents: read
@@ -38,7 +38,7 @@ jobs:
   # Pushes the image to ECR and updates both Lambda functions (forward-cc/infra,
   # naibus-lambda.tf), then enqueues the smoke test with the new commit.
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/aws')
     needs: rspec
     runs-on: ubuntu-latest
     permissions:
