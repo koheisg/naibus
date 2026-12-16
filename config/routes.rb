@@ -2,6 +2,10 @@
 
 Rails.application.routes.draw do
   namespace :admin do
+    # The chat threads are the admin's top page; without a session they send
+    # the browser on to the login page.
+    root to: redirect('/admin/chat_threads')
+
     get 'login', to: 'sessions#new', as: :login
     post 'session/options', to: 'sessions#options', as: :session_options
     post 'session', to: 'sessions#create', as: :session

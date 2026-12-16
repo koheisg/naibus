@@ -8,6 +8,14 @@ RSpec.describe 'Admin::ChatThreads', type: :request do
 
   before { sign_in_with_passkey }
 
+  describe 'GET /admin' do
+    it 'redirects to the chat threads' do
+      get '/admin'
+
+      expect(response).to redirect_to('/admin/chat_threads')
+    end
+  end
+
   describe 'GET /admin/chat_threads' do
     it 'shows the workspace name with its code' do
       create(:workspace, workspace_code: 'T0123', name: 'Example Team')
