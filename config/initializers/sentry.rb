@@ -10,6 +10,9 @@ Sentry.init do |config|
   # Send only what the app passes to Sentry.logger. Automatic Rails logs could
   # include Slack messages.
   config.rails.structured_logging.enabled = false
+  # On Lambda the process is frozen between invocations, so send events from
+  # the request itself instead of a background thread.
+  config.background_worker_threads = 0 if ENV['AWS_LAMBDA_FUNCTION_NAME']
   config.traces_sample_rate = ENV.fetch('SENTRY_TRACES_SAMPLE_RATE', '0.1').to_f
   # The warmer calls /healthz every 5 minutes, which would use up the trace quota.
   config.before_send_transaction = lambda do |event, _hint|

@@ -20,5 +20,9 @@ class LambdaHandler
       Rails.application
     end
     Apigatewayv2Rack.handle_request(event:, context:, app: @app)
+  ensure
+    # Lambda freezes the process as soon as the handler returns, so Sentry's
+    # background threads would not get to send the buffered logs and events.
+    Sentry.get_current_client&.flush if defined?(Sentry)
   end
 end

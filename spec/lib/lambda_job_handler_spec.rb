@@ -21,4 +21,12 @@ RSpec.describe LambdaJobHandler do
 
     expect(Aws::ActiveJob::SQS::LambdaHandler).to have_received(:job_handler).with(event:, context: nil)
   end
+
+  it 'sends what Sentry buffered before Lambda freezes the process, even when the job fails' do
+    allow(Aws::ActiveJob::SQS::LambdaHandler).to receive(:job_handler).and_raise('job failed')
+    allow(Sentry.get_current_client).to receive(:flush)
+
+    expect { described_class.invoke(event: { 'Records' => [] }, context: nil) }.to raise_error('job failed')
+    expect(Sentry.get_current_client).to have_received(:flush)
+  end
 end

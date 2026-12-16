@@ -27,5 +27,9 @@ class LambdaJobHandler
     else
       Aws::ActiveJob::SQS::LambdaHandler.job_handler(event:, context:)
     end
+  ensure
+    # Lambda freezes the process as soon as the handler returns, so Sentry's
+    # background threads would not get to send the buffered logs and events.
+    Sentry.get_current_client&.flush if defined?(Sentry)
   end
 end
