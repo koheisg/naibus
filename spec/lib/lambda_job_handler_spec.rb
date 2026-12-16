@@ -4,12 +4,13 @@ require 'rails_helper'
 require Rails.root.join('lib/lambda_job_handler')
 
 RSpec.describe LambdaJobHandler do
-  it 'enqueues the smoke test when the deploy workflow invokes it' do
-    allow(SmokeTestJob).to receive(:enqueue_all)
+  it 'enqueues the smoke test when the deploy workflow invokes it, and returns only the count' do
+    create(:workspace, open_ai_access_token: 'sk-secret')
 
-    described_class.invoke(event: { 'smoke_test' => 'abcdef1' }, context: nil)
+    result = described_class.invoke(event: { 'smoke_test' => 'abcdef1' }, context: nil)
 
-    expect(SmokeTestJob).to have_received(:enqueue_all).with('abcdef1')
+    expect(SmokeTestJob).to have_been_enqueued.once.with(Workspace.first, 'abcdef1')
+    expect(result).to eq('enqueued' => 1)
   end
 
   it 'runs the jobs SQS delivers' do

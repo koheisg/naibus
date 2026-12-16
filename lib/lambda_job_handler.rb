@@ -21,7 +21,9 @@ class LambdaJobHandler
     end
 
     if event.key?('smoke_test')
-      SmokeTestJob.enqueue_all(event['smoke_test'])
+      # The caller receives the return value. Return a count, not the
+      # workspaces, which carry their Slack and OpenAI tokens.
+      { 'enqueued' => SmokeTestJob.enqueue_all(event['smoke_test']).size }
     else
       Aws::ActiveJob::SQS::LambdaHandler.job_handler(event:, context:)
     end
