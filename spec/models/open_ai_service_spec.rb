@@ -26,23 +26,26 @@ RSpec.describe OpenAiService, type: :model do
 
     it { is_expected.to eq('Hi there!') }
 
-    it 'sends the model and omits the web_search tool' do
-      subject
-      expect(responses).to have_received(:create) do |parameters:|
-        expect(parameters).to include(model: 'gpt-6-luna')
-        expect(parameters).not_to have_key(:tools)
+    Workspace::OPEN_AI_MODELS.each do |workspace_model|
+      context "with #{workspace_model}" do
+        let(:model) { workspace_model }
+
+        it 'enables the web_search tool' do
+          subject
+          expect(responses).to have_received(:create)
+            .with(hash_including(parameters: hash_including(model: workspace_model, tools: [{ type: 'web_search' }])))
+        end
       end
     end
 
-    context 'with a model listed in WEB_SEARCH_MODELS' do
-      before { stub_const('OpenAiService::WEB_SEARCH_MODELS', ['gpt-6.1-terra']) }
+    context 'with a model not listed in WEB_SEARCH_MODELS' do
+      let(:model) { 'some-other-model' }
 
-      let(:model) { 'gpt-6.1-terra' }
-
-      it 'enables the web_search tool' do
+      it 'omits the web_search tool' do
         subject
-        expect(responses).to have_received(:create)
-          .with(hash_including(parameters: hash_including(tools: [{ type: 'web_search' }])))
+        expect(responses).to have_received(:create) do |parameters:|
+          expect(parameters).not_to have_key(:tools)
+        end
       end
     end
   end

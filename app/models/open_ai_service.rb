@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 class OpenAiService
-  # Models that get the built-in web_search tool. Empty until it is confirmed
-  # that the GPT-6 models the workspaces can choose support it.
-  WEB_SEARCH_MODELS = [].freeze
+  # Models that get the built-in web_search tool. OpenAI's model pages list
+  # web_search as supported through the Responses API for both models.
+  WEB_SEARCH_MODELS = ['gpt-6-luna', 'gpt-6.1-terra'].freeze
 
   def self.call(messages:, access_token:, model: 'gpt-6-luna')
     client = OpenAI::Client.new(access_token:, request_timeout: 100_000)
