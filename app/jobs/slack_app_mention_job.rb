@@ -3,7 +3,7 @@
 class SlackAppMentionJob < ApplicationJob
   MISSING_KEY_NOTICE = 'OpenAI の API キーが設定されていないため、回答できません。naibus の管理者に連絡してください。'
   INVALID_KEY_NOTICE = 'OpenAI の API キーが無効なため、回答できません。naibus の管理者に連絡してください。'
-  EMPTY_NOTICE = 'メッセージが空のため、回答できません。質問を書いてもう一度メンションしてください。'
+  EMPTY_NOTICE = 'どうしましたか？聞きたいことを書いて、もう一度メンションしてください。'
   # Tells OpenAI an image was attached but could not be read, so it does not
   # answer as if there were no image.
   UNREADABLE_IMAGE_NOTE = '（添付画像を読み込めませんでした。naibus に files:read 権限がない場合は、naibus を Slack に再インストールする必要があります）'
