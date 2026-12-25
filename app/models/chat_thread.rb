@@ -16,6 +16,8 @@ class ChatThread
   field :message
   field :team_code
   field :channel_code
+  # Attached images, as SlackImage.from_slack_files returns them.
+  field :images, :raw
   global_secondary_index name: :ts_code_index, hash_key: :ts_code, range_key: :created_at,
                          projected_attributes: :all
 

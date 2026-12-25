@@ -14,7 +14,8 @@ class SlackController < ApplicationController
                               team_code: params[:team_id],
                               channel_code: params.dig('event', 'channel'),
                               ts_code: params['event']['thread_ts'] || params['event']['ts'],
-                              message: params['event']['text'].gsub(/<@.*?>/, ''))
+                              message: params['event']['text'].to_s.gsub(/<@.*?>/, '').strip,
+                              images: SlackImage.from_slack_files(params.dig('event', 'files')&.map(&:to_unsafe_h)))
       SlackAppMentionJob.perform_later(workspace, thread) if save_once(thread)
       render json: '', status: 200
     elsif params.dig('event', 'type') == 'reaction_added' && params.dig('event', 'reaction') == 'naibus'

@@ -23,7 +23,8 @@ class SlackRetriveConversationJob < ApplicationJob
                               team_code: workspace.workspace_code,
                               channel_code:,
                               ts_code: ts,
-                              message: message_item['text'].gsub(/<@.*?> /, ''))
+                              message: message_item['text'].to_s.gsub(/<@.*?>/, '').strip,
+                              images: SlackImage.from_slack_files(message_item['files']))
       thread.save
     end
 

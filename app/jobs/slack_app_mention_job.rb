@@ -3,14 +3,23 @@
 class SlackAppMentionJob < ApplicationJob
   MISSING_KEY_NOTICE = 'OpenAI の API キーが設定されていないため、回答できません。naibus の管理者に連絡してください。'
   INVALID_KEY_NOTICE = 'OpenAI の API キーが無効なため、回答できません。naibus の管理者に連絡してください。'
+  EMPTY_NOTICE = 'メッセージが空のため、回答できません。質問を書いてもう一度メンションしてください。'
+  # Tells OpenAI an image was attached but could not be read, so it does not
+  # answer as if there were no image.
+  UNREADABLE_IMAGE_NOTE = '（添付画像を読み込めませんでした。naibus に files:read 権限がない場合は、naibus を Slack に再インストールする必要があります）'
 
   def perform(workspace, thread)
     system_message = workspace.system_message || default_system_message
     messages = [{ role: :system,
                   content: format(system_message, current_time:) }]
 
-    thread_messages = ChatThread.in_thread(thread.ts_code)
-                                .map { { role: _1.role.to_s, content: _1.message } }
+    thread_messages = ChatThread.in_thread(thread.ts_code).filter_map { openai_message(workspace, _1) }
+
+    # OpenAI rejects a message without content, for example a bare mention.
+    if thread_messages.empty?
+      SlackNoticeJob.perform_later(workspace, thread, EMPTY_NOTICE)
+      return
+    end
 
     messages += thread_messages
 
@@ -51,6 +60,26 @@ class SlackAppMentionJob < ApplicationJob
     Sentry.logger.error('OpenAI authentication failed', workspace_code: workspace.workspace_code)
     SlackNoticeJob.perform_later(workspace, thread, INVALID_KEY_NOTICE)
     nil
+  end
+
+  # The message as OpenAI input: text, plus the attached images for a user's
+  # message. Returns nil when there is nothing to send.
+  def openai_message(workspace, chat_thread)
+    role = chat_thread.role.to_s
+    text = chat_thread.message.to_s.strip
+    images = chat_thread.user? ? Array(chat_thread.images) : []
+    return (text.present? ? { role:, content: text } : nil) if images.empty?
+
+    data_urls = images.map { SlackImage.data_url(_1.to_h.stringify_keys['url'], workspace.access_token) }
+    if data_urls.include?(nil)
+      Sentry.logger.warn('Slack image could not be read', workspace_code: workspace.workspace_code)
+    end
+
+    content = []
+    content << { type: 'input_text', text: } if text.present?
+    content << { type: 'input_text', text: UNREADABLE_IMAGE_NOTE } if data_urls.include?(nil)
+    content += data_urls.compact.map { { type: 'input_image', image_url: _1 } }
+    { role:, content: }
   end
 
   def current_time

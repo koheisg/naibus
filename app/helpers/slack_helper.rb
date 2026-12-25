@@ -2,7 +2,7 @@
 
 module SlackHelper
   SLACK_CLIENT_ID = '2840256613.4667501395478'
-  SLACK_SCOPES = %w[app_mentions:read channels:history chat:write chat:write.public reactions:read].freeze
+  SLACK_SCOPES = %w[app_mentions:read channels:history chat:write chat:write.public files:read reactions:read].freeze
 
   # redirect_uri must match the one SlackController#auth_callback sends when it
   # exchanges the code, so both read SLACK_REDIRECT_URI.

@@ -20,7 +20,7 @@ RSpec.describe 'Top', type: :request do
     ENV['SLACK_REDIRECT_URI'] = 'https://naibus.example.com/slack/auth/callback'
 
     expect(authorize_params).to eq(
-      'scope' => 'app_mentions:read,channels:history,chat:write,chat:write.public,reactions:read',
+      'scope' => 'app_mentions:read,channels:history,chat:write,chat:write.public,files:read,reactions:read',
       'user_scope' => '',
       'redirect_uri' => 'https://naibus.example.com/slack/auth/callback',
       'client_id' => '2840256613.4667501395478'

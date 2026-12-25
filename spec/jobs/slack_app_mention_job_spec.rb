@@ -24,6 +24,62 @@ RSpec.describe SlackAppMentionJob do
          .and have_enqueued_job(SlackResponseJob).exactly(1).times
     end
 
+    context 'when the mention has no text and no image' do
+      let(:chat_thread) { create(:chat_thread, :user, message: '') }
+
+      specify do
+        expect(OpenAiService).not_to receive(:call)
+        expect { subject }.not_to change(ChatThread.assistant, :count)
+        expect(SlackNoticeJob).to have_been_enqueued
+          .with(workspace, chat_thread, described_class::EMPTY_NOTICE).once
+      end
+    end
+
+    context 'when the mention has an image' do
+      let(:chat_thread) do
+        create(:chat_thread, :user, message: message, images: [{ 'id' => 'F1', 'url' => 'https://files.slack.com/F1.png' }])
+      end
+      let(:message) { 'これは何？' }
+      let(:data_url) { 'data:image/png;base64,UE5H' }
+
+      before { allow(SlackImage).to receive(:data_url).and_return(data_url) }
+
+      it 'sends the text and the image to OpenAI' do
+        subject
+        expect(SlackImage).to have_received(:data_url).with('https://files.slack.com/F1.png', workspace.access_token)
+        expect(OpenAiService).to have_received(:call) do |messages:, **|
+          expect(messages.last).to eq(role: 'user',
+                                      content: [{ type: 'input_text', text: 'これは何？' },
+                                                { type: 'input_image', image_url: data_url }])
+        end
+      end
+
+      context 'without text' do
+        let(:message) { '' }
+
+        it 'sends only the image' do
+          subject
+          expect(OpenAiService).to have_received(:call) do |messages:, **|
+            expect(messages.last).to eq(role: 'user', content: [{ type: 'input_image', image_url: data_url }])
+          end
+        end
+      end
+
+      context 'when the image cannot be read' do
+        let(:data_url) { nil }
+
+        it 'tells OpenAI the image could not be read' do
+          expect(Sentry.logger).to receive(:warn)
+            .with('Slack image could not be read', workspace_code: workspace.workspace_code)
+          subject
+          expect(OpenAiService).to have_received(:call) do |messages:, **|
+            expect(messages.last[:content]).to eq([{ type: 'input_text', text: 'これは何？' },
+                                                   { type: 'input_text', text: described_class::UNREADABLE_IMAGE_NOTE }])
+          end
+        end
+      end
+    end
+
     context 'when OpenAI authentication fails' do
       before { allow(OpenAiService).to receive(:call).and_raise(Faraday::UnauthorizedError) }
 

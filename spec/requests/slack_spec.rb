@@ -111,6 +111,22 @@ RSpec.describe 'Slack' do
         expect(response.body).to eq('')
       end
 
+      context 'with an attached image' do
+        let(:params) do
+          { event: { type: 'app_mention', text: '<@U1> これは何？',
+                     files: [{ id: 'F1', mimetype: 'image/png', url_private: 'https://files.slack.com/F1.png' }] },
+            team_id: 'xxxxx' }
+        end
+
+        it 'saves the text without the mention and the image' do
+          post_request
+          thread = ChatThread.all.to_a.last
+          expect(thread.message).to eq('これは何？')
+          expect(thread.images.map { _1.to_h.stringify_keys })
+            .to eq([{ 'id' => 'F1', 'url' => 'https://files.slack.com/F1.png' }])
+        end
+      end
+
       context 'when Slack sends the same event again' do
         let(:params) do
           { event: { type: 'app_mention', text: '@naibus foo bar', client_msg_id: 'msg-1', ts: '1.1' },
