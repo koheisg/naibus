@@ -10,6 +10,8 @@
 
 ENV['RAILS_ENV'] ||= 'production'
 
+# Before anything that can fail, so that a failing boot is logged too.
+require_relative 'lambda_runtime_patch'
 require_relative '../config/boot'
 
 class LambdaHandler
