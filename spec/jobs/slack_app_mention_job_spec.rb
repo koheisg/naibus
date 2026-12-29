@@ -80,6 +80,45 @@ RSpec.describe SlackAppMentionJob do
       end
     end
 
+    context 'when an earlier message in the thread has an image' do
+      let(:images) { [{ 'id' => 'F1', 'url' => 'https://files.slack.com/F1.png' }] }
+      let!(:earlier) do
+        create(:chat_thread, :user, ts_code: 'ts-1', message: 'これは何？', images:, created_at: 2.minutes.ago)
+      end
+      let(:chat_thread) { create(:chat_thread, :user, ts_code: 'ts-1', message: '色は？') }
+
+      before do
+        create(:chat_thread, :assistant, message_code: earlier.message_code, ts_code: 'ts-1', message: '猫です',
+                                         created_at: 1.minute.ago)
+        allow(SlackImage).to receive(:data_url).and_return('data:image/png;base64,UE5H')
+        allow(OpenAiService).to receive(:describe_images).and_return('白い猫が座っている')
+      end
+
+      it 'sends the image once as a description and saves it' do
+        subject
+        expect(OpenAiService).to have_received(:describe_images)
+          .with(data_urls: ['data:image/png;base64,UE5H'], access_token: 'test-token', model: workspace.open_ai_model)
+        expect(ChatThread.find("user:#{earlier.message_code}").image_description).to eq('白い猫が座っている')
+        expect(OpenAiService).to have_received(:call) do |messages:, **|
+          expect(messages[1..]).to eq(
+            [{ role: 'user', content: "これは何？\n\n#{described_class::IMAGE_DESCRIPTION_HEADING}\n白い猫が座っている" },
+             { role: 'assistant', content: '猫です' },
+             { role: 'user', content: '色は？' }]
+          )
+        end
+      end
+
+      context 'when the description is already saved' do
+        before { earlier.update_attributes!(image_description: '白い猫') }
+
+        it 'neither downloads nor describes the image again' do
+          subject
+          expect(SlackImage).not_to have_received(:data_url)
+          expect(OpenAiService).not_to have_received(:describe_images)
+        end
+      end
+    end
+
     context 'when OpenAI authentication fails' do
       before { allow(OpenAiService).to receive(:call).and_raise(Faraday::UnauthorizedError) }
 

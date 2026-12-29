@@ -49,4 +49,27 @@ RSpec.describe OpenAiService, type: :model do
       end
     end
   end
+
+  describe '.describe_images' do
+    subject { described_class.describe_images(data_urls: ['data:image/png;base64,UE5H'], access_token: 'token') }
+
+    let(:responses) do
+      instance_double(OpenAI::Responses,
+                      create: { 'output' => [{ 'type' => 'message',
+                                               'content' => [{ 'type' => 'output_text', 'text' => '白い猫' }] }] })
+    end
+
+    before { allow(OpenAI::Client).to receive(:new).and_return(instance_double(OpenAI::Client, responses:)) }
+
+    it 'sends the images without web search and returns the description' do
+      expect(subject).to eq('白い猫')
+      expect(responses).to have_received(:create) do |parameters:|
+        expect(parameters[:input]).to eq(
+          [{ role: 'user', content: [{ type: 'input_image', image_url: 'data:image/png;base64,UE5H' }] }]
+        )
+        expect(parameters[:instructions]).to eq(described_class::DESCRIBE_IMAGES_INSTRUCTIONS)
+        expect(parameters).not_to have_key(:tools)
+      end
+    end
+  end
 end

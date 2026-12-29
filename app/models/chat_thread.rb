@@ -18,6 +18,9 @@ class ChatThread
   field :channel_code
   # Attached images, as SlackImage.from_slack_files returns them.
   field :images, :raw
+  # What the images show, written by OpenAI the first time a later reply in
+  # the thread needs it. Later replies send this instead of the images.
+  field :image_description
   global_secondary_index name: :ts_code_index, hash_key: :ts_code, range_key: :created_at,
                          projected_attributes: :all
 
